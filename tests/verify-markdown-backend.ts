@@ -13,6 +13,7 @@
 import runContractTests from './tracker-contract/harness.js'
 import { markdownFixture, markdownExtraAssertions } from './tracker-contract/fixtures/markdown.js'
 import { parseMd } from '../src/tracker/rooms/markdown/parse.ts'
+import { createSnapshotComposer } from '../src/host/tracker/snapshot.ts'
 import { normalizeIssue } from '../src/tracker/rooms/markdown/normalize.ts'
 import { createMarkdownBackend, matches, describe } from '../src/tracker/rooms/markdown/index.ts'
 import * as fs from 'node:fs'
@@ -254,6 +255,39 @@ console.log('\n== ⑧ 空字段行不许吃掉下一行（#991 实测带回来�
   const realType = parseMd('# T\n\nType: task\n', { key: '01', parentKey: '00', isMap: false })
   check(JSON.stringify((realType.customFields || []).map((f) => f.value)) === JSON.stringify(['task']),
     '非空的 Type 行照旧读出（实得 ' + JSON.stringify(realType.customFields || []) + '）')
+}
+
+console.log('\n== 依赖编号与标题里的数字 ==')
+{
+  const cases: Array<[string, string[]]> = [
+    ['#01: 2D 图册，2026，03：验证 24 mm 零件、12 个样件，#04，#01', ['01', '03', '04']],
+    ['1, #02，03、#03', ['01', '02', '03']],
+    ['01 #02', ['01', '02']],
+    ['v2.1 / ISO4017 / 12 mm', []],
+    ['None (can start immediately)', []],
+  ]
+  for (const [value, expected] of cases) {
+    const issue = parseMd('# 实施票\n**Blocked by:** ' + value, { key: '02' })
+    check(JSON.stringify(issue.blockedBy.map((b) => b.key)) === JSON.stringify(expected), '依赖字段正确解析 ' + value)
+  }
+  const hidden = parseMd('<!-- DSH-BLOCKED-BY: 01, 03 -->\n# 实施票', { key: '02' })
+  check(JSON.stringify(hidden.blockedBy.map((b) => b.key)) === JSON.stringify(['01', '03']), '兼容隐藏的依赖字段')
+
+  const effortId = 'demo'
+  const rows = [
+    parseMd('# 演示规格', { key: '00', kind: 'spec', effortId }),
+    parseMd('# 图册检索', { key: '01', parentKey: '00', effortId }),
+    parseMd('# 读取模型\n**Blocked by:** 01: 2D 图册检索', { key: '02', parentKey: '00', effortId }),
+  ]
+  const composer = createSnapshotComposer({ get: () => ({ list: async () => ({ ok: true, data: rows }) }) })
+  const ref = { backend: 'markdown', refId: 'demo', name: 'demo', url: '' }
+  try {
+    const result = await composer.composeSnapshot('markdown', ref, { cwd: 'demo' }, { force: true })
+    const tickets = result.ok ? result.snapshot.maps[0]?.tickets : []
+    check(tickets?.length === 2 && tickets[1]?.level === 1, '快照刷新能返回两张票，并按真实依赖分层')
+  } catch (error) {
+    check(false, '快照刷新失败：' + String(error))
+  }
 }
 
 console.log('\n== ⑨ 每张票都带地址，而且地址指向盘上那个真实文件（#1142） ==')
