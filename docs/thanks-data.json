@@ -299,6 +299,18 @@
       "comments": [],
       "lastActive": "2026-10-27T01:53:26Z"
     },
+    "One-Big-Bug": {
+      "issues": [
+        {
+          "n": 1979,
+          "at": "2026-12-04T05:44:44Z"
+        }
+      ],
+      "prs": [],
+      "discussions": [],
+      "comments": [],
+      "lastActive": "2026-12-04T05:44:44Z"
+    },
     "Ryanzhaov": {
       "issues": [],
       "prs": [],
@@ -1125,6 +1137,6 @@
   },
   "cursors": {
     "discussions": 1953,
-    "issues": 1978
+    "issues": 1979
   }
 }
