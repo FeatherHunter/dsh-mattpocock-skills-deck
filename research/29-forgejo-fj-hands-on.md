@@ -97,7 +97,7 @@ repo  issue  pr  milestone  tag  release  wiki  actions  whoami  auth  user  org
 
 ### 1.1 两套 Docker 环境
 
-主环境 `/tmp/forgejo-lab/docker-compose.yml`：镜像 `codeberg.org/forgejo/forgejo:17.0.2`，容器名 `forgejo-lab`，端口 `127.0.0.1:3300 → 3000`，数据目录挂到 `./data`（重启不丢数据）。管理员 `labadmin`，第二个用户 `labmember`，测试仓库 `labadmin/labtest`。**隔离**：这个环境第一次部署时把 `docker-compose.yml` 放在被 Git 版本库纳管的目录里，随后有人在版本库里删掉整个目录，数据目录被一并删除——这正是第一版实验环境坏掉的原因。这一版两套环境都只放在 `/tmp` 下，并且 `docker-compose.yml` 里用 `name: forgejo-lab` 固定项目名，不怕仓库里另有一份同名文件。停容器用 `docker compose stop`，删数据用 `docker compose down -v` 并先确认路径，不用任何会删掉整个目录的命令。
+主环境 `/tmp/forgejo-lab/docker-compose.yml`：镜像 `codeberg.org/forgejo/forgejo:17.0.2`，容器名 `forgejo-lab`，端口 `127.0.0.1:3300 → 3000`，数据目录挂到 `./data`（重启不丢数据）。管理员 `labadmin`，第二个用户 `labmember`，测试仓库 `labadmin/labtest`。**隔离**：两套环境都只放在 `/tmp` 下，开工前先 `git -C /tmp status` 确认这两处不在任何版本库里，免得有人清理仓库时把数据目录一并删掉。停容器用 `docker compose stop`，删数据用 `docker compose down -v` 并先确认路径；不要用会删掉整个目录的命令，否则数据目录会跟着一起丢。
 
 对照环境 `/tmp/forgejo-lab2/`：同一镜像，容器名 `forgejo-lab2`，端口 `127.0.0.1:3301`，网页安装时新建管理员 `labadmin`（版本 15 起安装页不再要求先起容器再另跑安装命令，这一步在浏览器里点完即可）。
 
@@ -105,7 +105,7 @@ repo  issue  pr  milestone  tag  release  wiki  actions  whoami  auth  user  org
 
 ### 1.2 登录、令牌与一条必须记住的坑
 
-- 登录：`fj auth add-token -H <主机>` 的 `<TOKEN>` 是**可选位置参数**，可以走 stdin：`printf '%s' "$TOKEN" | fj auth add-token -H http://127.0.0.1:3300`，成功只回一行 `new key:`（标准输出）。令牌按「主机名」存，见本章第 3 小节。
+- 登录：`fj auth add-token -H 主机` 的令牌是**可选位置参数**（不带时从 stdin 读），实例：`printf '%s' "$TOKEN" | fj auth add-token -H http://127.0.0.1:3300`，成功只回一行 `new key:`（标准输出）。令牌按「主机名」存，见本章第 3 小节。
 - **容器必须用镜像自带的 `git` 用户跑**：`docker exec` 不加 `-u git` 时，Forgejo 会回 `Forgejo is not supposed to be run as root` 并起不来，`forgejo admin user generate-access-token` 于是退化成进一个登录 shell、把提示当令牌回显。这一次误把那段垃圾文字当令牌存进了 fj 的登录文件，后来在笔记里一次都不引用。只要 `docker start forgejo-lab` 用镜像默认用户重启就好。
 - 令牌只在机器上生成后直接送进 fj：`docker exec -u git forgejo-lab forgejo admin user generate-access-token -u labadmin --scopes all -t tk<时间戳> --raw`。**没有** `--token-file` 这个参数（`-t` 是令牌名）。
 - 每次补测前重新生成一枚新令牌并重登，旧令牌不影响结论。
@@ -116,7 +116,7 @@ repo  issue  pr  milestone  tag  release  wiki  actions  whoami  auth  user  org
 
 ### 1.4 测试数据
 
-主环境：仓库 `labadmin/labtest`（6–13 号票、8 号合并请求、仓库标签 defect / kind/x / bug、里程碑「带里程碑」、tag v1.0.0 / v1.0.1、发布「发布一」「发布二」、组织 `laborg`）。对照环境：同一仓库名，先有 `main` 分支与 `testbr` 分支、由接口建出合并请求 #1；另有票 #2、#4–#8、组织 `laborg`、仓库标签 `bug`、里程碑「里程碑A」。两套环境的命令都在**本地 git 克隆里**跑（`repo/` 与 `fj-clone-probe/`），远端指向对应 Forgejo，这样 `fj` 能从 git 远端推断主机与仓库，不必每次写 `-r` 与 `-H`。
+主环境：仓库 `labadmin/labtest`（6–13 号票、8 号合并请求、仓库标签 defect / kind/x / bug、里程碑「带里程碑」、tag v1.0.0 / v1.0.1、发布「发布一」「发布二」、组织 `laborg`）。对照环境：同一仓库名，先有 `main` 分支与 `testbr` 分支、由接口建出合并请求 #1；另有票 #2、#4–#8、组织 `laborg`、仓库标签 `bug`、里程碑「里程碑A」。两套环境的命令都在**本地 git 克隆里**跑（`repo/` 与 `fj-clone-probe/`，远端分别是 `http://127.0.0.1:3300/labadmin/labtest.git` 与 `http://127.0.0.1:3301/labadmin/labtest.git`，地址里不带令牌），这样 `fj` 能从 git 远端推断主机与仓库，不必每次写 `-r` 与 `-H`。
 
 ### 2.1 版本要查 `fj version`
 
