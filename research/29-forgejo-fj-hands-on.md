@@ -339,6 +339,8 @@ $ fj issue create 来自文件2 --no-template --body-file /tmp/forgejo-lab/bodie
 
 成功消息 `created issue #<编号>: <标题>` **落在标准错误**（messages.ftl:408，src/issues.rs:625）。不带 `--body`/`--body-file` 时会打开编辑器，编辑器的提示 `waiting on editor` 也在标准错误；在非交互环境下会卡住（本次实测卡过一次，脚本后来一律套 `timeout`）。`--milestone <名字>` 会照收，但里程碑不存在时也照样建成、不报错（见第九章）。
 
+**房间的硬约束：永不触发编辑器。** 凡是「不给正文就开编辑器」的地方都要主动避开：`issue create` 必带 `--body` 或 `--body-file`（空正文可以用 `--body ""`），`issue edit … body` 必带新正文或 `--unset`，`issue close -w` 必带留言，`issue comment` 必带正文；`pr` 组同理（`pr review` 的成功路径就是「拿编辑器的内容当评论」，房间不走它）。
+
 ### 6.2 改标题、改正文
 
 ```
@@ -516,13 +518,30 @@ $ fj issue depend remove 1 5        （再撤一次，边已经不在了）
 Error: unexpected status code 500 Internal Server Error
 Location:
     src/issues.rs:1360:9
+
+$ fj issue depend add 5 5           （自依赖：服务端照收）
+[退出码: 0]
+Added 1 dependency to #5
+
+$ fj issue depend list 5            （自依赖加完之后）
+[退出码: 0]
+Dependencies of labadmin/labtest — #5
+  #5 带里程碑 (open)
+
+$ fj issue block add 5 5            （反方向再试一次：500）
+[退出码: 1]
+Error: unexpected status code 500 Internal Server Error
+Location:
+    src/issues.rs:1400:9
 ```
 
-撤边之后 `depend list` 里确实没有那条了。源码里撤边的成功消息 `Removed 1 dependency from #N` 是写好的（messages.ftl 的 `msg-issue-depend-remove-success`），但服务端对删除回了 `201 Created`，fj 把非 200 当成错误先退出了。**所以「撤边」只能按「撤完再读一遍列表」判断成败，不能看退出码。** 合并请求上的 `pr depend/block add|remove` 走的是同一套实现（src/issues.rs:1340/1360/1400/1420），结论相同。
+撤边之后 `depend list` 里确实没有那条了。源码里撤边的成功消息 `Removed 1 dependency from #N` 是写好的（messages.ftl 的 `msg-issue-depend-remove-success`），但服务端对删除回了 `201 Created`，fj 把非 200 当成错误先退出了。**所以「撤边」只能按「撤完再读一遍列表」判断成败，不能看退出码。**
+
+**自依赖与成环不一样**：`depend add 5 5` 被服务端照收（回 `Added 1 dependency to #5`，列表里出现 `#5` 自己）；加完之后同一对再 `block add 5 5` 才回 500，`depend remove 5 5` 仍是「撤掉了却回退出码 1」。`block list 5` 会把自依赖也列出来。房间必须在本地拦住「票依赖自己」与「两个方向同时写同一对票」，否则服务端不会替它拦。合并请求上的 `pr depend/block add|remove` 走的是同一套实现（src/issues.rs:1340/1360/1400/1420），结论相同。
 
 ### 8.3 对房间的意义
 
-这是 Gitea 房间没有的能力：Gitea 房间只能把阻塞写进正文标记，Forgejo 上可以直接写进服务端依赖表，两个方向都能读回来。限制是：重复加、成环、撤边都没有可用的退出码信号，需要读列表判断；成环由服务端拒绝（500），fj 不提前检查。
+这是 Gitea 房间没有的能力：Gitea 房间只能把阻塞写进正文标记，Forgejo 上可以直接写进服务端依赖表，两个方向都能读回来。限制是：重复加、成环、撤边都没有可用的退出码信号，需要读列表判断；普通成环由服务端拒绝（500），**自依赖却会被照收**，fj 都不提前检查。所以房间在写依赖前要自己比对：目标票不能是自己，两个方向不能同时写同一对票。
 
 ## 九、里程碑
 
@@ -719,11 +738,14 @@ Page 1 out of 0 pages in total (0 pull requests)
 
 - `issue search` 的 `-s` 默认只列「打开」的票，`-s all` 列全部；有内容时首行 `<N> issues`（只有一个写 `1 issue`），每行 `#<编号>: <标题> (by <作者>)`，编号从大到小；没有内容时一行 `Page 1 out of <总页数> pages in total (<N> issues)`。**合并请求不出现在 `issue search` 里**，它们由 `pr search` 列；`pr search` 的 `-s` 默认同样只列打开的，已合并与已关闭的只在 `-s closed`/`-s all` 里出现。
 - 每页 25 条，`-p` 翻页、`--all` 全取；没有每页条数参数。
+- **按标签筛选只在标签确实挂在票上时才有意义。** 实测：给 5 号票挂上「再来一个」后 `fj issue search -l 再来一个` 回 `1 issue` 并列出 `#5`；筛选依据是标签在仓库里存在、并与票上的标签对上。**标签名写错（仓库里根本没有这个标签）时服务端忽略这一条筛选，回全部票、退出码 0**，例如 `fj issue search -l nosuchlabel` 回 `5 issues` 与全部打开的票；写对一个「暂时没人挂」的标签（如当时仓库里的 `bug`）则回 `Page 1 out of 0 pages in total (0 issues)`。所以房间不能拿「筛选结果为空」或「筛选结果非空」去判断标签是否存在，要先用 `fj repo labels view` 读标签清单。
+- **`QUERY` 位置参数按票标题与正文里的词过滤，中文可用。** 实测 `fj issue search 里程碑` 回 4 条（标题或正文含「里程碑」的），`fj issue search 完全不存在的中文词` 回 `Page 1 out of 0 pages in total (0 issues)`。同一条查询用网页接口复核对得上。也就是说这一条参数本身是好的，第一版子代理笔记里「中文检索词不生效」的说法不成立，不要再沿用。
 - 票与合并请求共用编号，所以同一个编号只属于其中一种。合并请求的命令只在合并请求编号上成功（`pr view 5` 回 `not found: The target couldn't be found.`）；反过来在合并请求编号上 `issue view 1` 也能读到这条合并请求（对照环境实测）。
 ## 十二、语言环境与颜色
 
 - 同一条命令在 `LC_ALL=en_US.UTF-8`、`LC_ALL=zh_CN.UTF-8 LANG=zh_CN.UTF-8`、`LC_ALL=C LANG=C` 三种环境下，标准输出与标准错误逐字节相同、退出码相同（`issue view`、`issue search -s all`、`repo labels view`、`user view` 各跑三遍比对）。源码里标准输出不是终端时固定英文（src/localization.rs:60-77），所以房间不需要设置 `LANG`/`LC_ALL`。第一版的「中英文对比」结论仍然成立。
 - 颜色：管道里大多数命令不带 ANSI 转义序列，**但标签名前面的底色会保留**：`fj repo labels view` 输出里每个标签名前带 `\e[48;2;R;G;Bm`（例如 `\x1b[48;2;215;58;74m bug  1`），源码里唯一没关掉颜色的地方在 src/main.rs:965-992。解析标签列表与 M 的标签行时都要自己剥掉 `\e[…m`。`--style minimal` 也剥不掉这一段。
+- **在真终端里跑（用 `/usr/bin/script` 造出伪终端实测了 `issue view`、`issue search`、`issue depend list`、`repo view`、`user view`、`milestone search` 六条）**：输出仍是英文，但多了两类东西：颜色转义序列（`issue view`、`user view`、`depend list`、`milestone search` 里出现，`issue search`、`repo view` 没有），以及码位 U+2068/U+2069 这两个「方向隔离」控制字符，它们把每段关键内容包起来，肉眼看不见。房间不要从终端里截 fj 的输出，一律用管道或重定向拿标准输出，这样拿到的是没有这两种东西的纯文字。
 
 ## 十三、仓库层与发布
 
@@ -1202,15 +1224,19 @@ $ fj user following labadmin
 | `release edit`、`release delete` | `release view` 的正文变了、`release list` 少一条 |
 | `actions variables create`、`actions secrets create` | `actions variables list` 出现新变量 |
 
-**有回执、且在标准输出里的**：各类读命令、`issue assign/unassign`、`issue close`、`issue depend/block add/list`、`repo labels create/edit/delete/view`、`release create/list/view/asset`、`tag create/list/view/delete`、`org view/list/create/edit/visibility/members/label/repo/team`、`user view/search/repos/orgs/follow/followers/follow/unfollow/block/unblock`、`pr view/search/close/merge/depend list`、`wiki`（有页面时未测）。**有回执、但在标准错误里的**：`issue create` 的 `created issue #…`、`issue templates`、`org list` / `org members` 等列表命令的 `Page N of M`、`auth add-token` 的「已有登录」提示。**完全没有回执的**：`issue edit` 全部子命令、`issue comment`、`issue browse`、`repo units`、`release edit/delete`、`actions variables/secrets create`、`user edit` 全部子命令（`email` 除外）、`milestone create`、`pr status`（失败）。
+**有回执、且在标准输出里的**：各类读命令、`issue assign/unassign`、`issue close`、`issue depend/block add/list`、`repo labels create/edit/delete/view`、`release create/list/view/asset`、`tag create/list/view/delete`、`org view/list/create/edit/visibility/members/label/repo/team`、`user view/search/repos/orgs/follow/followers/follow/unfollow/block/unblock`、`pr view/search/close/merge/depend list`、`wiki`（有页面时未测）。**有回执、但在标准错误里的**：`issue create` 的 `created issue #…`、`org list` / `org members` 等列表命令的 `Page N of M`、`auth add-token` 的「已有登录」提示。**完全没有回执的**：`issue edit` 全部子命令、`issue comment`、`issue browse`、`repo units`、`release edit/delete`、`actions variables/secrets create`、`user edit` 全部子命令（`email` 除外）、`milestone create`、`pr status`（失败）。
 
 ## 十九、环境故障与清理
 
 - 主环境在 12 月 6 日一度以 root 身份跑 Forgejo（`docker exec` 没带 `-u git`），之后的 `generate-access-token` 退化成登录 shell、输出垃圾。这段时间的令牌都作废重发，登录文件也被重新覆盖。受影响的合并请求类命令已全部在对照环境重做。
 - 主环境的 `pr view` 全部失败（见第十章），同一二进制在对照环境正常；差异在仓库数据与服务端返回的总数头，而不是 fj 版本或本机。
 - 测试过程中两次卡住：`issue create` 不带正文打开了编辑器；`--milestone` 那条补测脚本连续跑时卡过。之后所有脚本都给 fj 套了 `timeout 60`。
-- `user gpg upload` 的坏文件在服务端留下了一条空 GPG 键（见第十六章第 2 小节），已用接口删除。
+- 收尾后又补跑了一轮（2026-12-06 12:25 前后）：对照环境补测按标签筛选与中文查询，主环境补测自依赖；两处容器先 `docker compose up -d` 再补跑，跑完重新停掉。这一轮的记录分别追加在 `forgejo-lab2/raw/transcript.md` 与 `forgejo-lab/raw/transcript.md` 末尾。
+- `user gpg upload` 用坏文件失败（退出码 1）之后，服务端可能已经多出一条内容为空的 GPG 键；写测试或复跑时别把失败当成「什么都没发生」，必要时到网页上核对并清理。
+- **有回执、只在标准错误里、标准输出为空的**：`fj issue templates`。两座测试仓库都没有模板与联系信息时回 `No issue templates or contact info.` 以及 `'--no-template' is allowed`，退出码 0。
+- 有一小块只在网页上成立或只在服务端出现的行为，是用接口核对过的，没有逐一打开网页界面确认：例如网页上「活动可见性」的切换（第十六章第 2 小节）。
 - 收尾：两套环境的容器都停掉，数据目录 `data/` 保留在 `/tmp/forgejo-lab/` 与 `/tmp/forgejo-lab2/`；fj 的登录文件里已把两台实验主机的条目注销。仓库与笔记里没有任何令牌原文。
+- 收尾之后又补跑了一轮（2026-12-06 12:25）：重新起了两套环境，测自依赖（第八章第 2 小节）、标签筛选与中文检索（第十一章）、伪终端下的输出（第十二章）、`issue templates`（本章与第十八章）。补跑完再次停掉容器、注销登录。
 
 ## 二十、没测到的部分
 
@@ -1229,8 +1255,17 @@ $ fj user following labadmin
 5. 合并请求命令会去猜当前分支的合并请求，对合并请求编号操作时要避开这一点；`pr view` 在部分数据状态下会失败。房间不依赖合并请求命令的话影响有限，但要写进文档。
 6. 里程碑读不回来、`user activity`/`user following` 会崩、`org team create` 与 `org team member add/rm` 在 17.0.2 上不可用，房间不应依赖它们。
 7. reopen、getRepoPermissions、initProject、ensureLabelColorsFile、readBudget、原生父子票在 fj 里没有对应命令，房间要么明确不支持，要么另找办法（Gitea 房间的正文标记仍可沿用）。
+8. 自依赖会被服务端照收，房间在写依赖前要自己拦住「票依赖自己」；按标签筛选不能用来判断标签是否存在，要先读标签清单。
 
 ## 二十二、复跑方法
+
+补跑几条容易落空的命令：
+
+```
+cd /tmp/fj-clone-probe && LC_ALL=en_US.UTF-8 fj issue search -l nosuchlabel     # 标签名写错：服务端忽略筛选，回全部票
+cd /tmp/fj-clone-probe && LC_ALL=en_US.UTF-8 fj issue search 完全不存在的中文词   # 空结果
+cd /tmp/forgejo-lab/repo && fj issue depend add 5 5 && fj issue depend list 5 && fj issue depend remove 5 5   # 自依赖
+```
 
 1. `cd /tmp/forgejo-lab && docker compose up -d`（或者 `cd /tmp/forgejo-lab2 && docker compose up -d`），等 `curl -s http://127.0.0.1:3300/api/v1/version` 能回版本号。
 2. 用 `docker exec -u git forgejo-lab forgejo admin user generate-access-token -u labadmin --scopes all -t tk$(date +%s) --raw` 生成令牌，再 `printf '%s' "$TOKEN" | fj auth add-token -H http://127.0.0.1:3300`。
