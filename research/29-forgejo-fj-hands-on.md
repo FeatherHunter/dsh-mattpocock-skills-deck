@@ -739,7 +739,7 @@ Page 1 out of 0 pages in total (0 pull requests)
 - `issue search` 的 `-s` 默认只列「打开」的票，`-s all` 列全部；有内容时首行 `<N> issues`（只有一个写 `1 issue`），每行 `#<编号>: <标题> (by <作者>)`，编号从大到小；没有内容时一行 `Page 1 out of <总页数> pages in total (<N> issues)`。**合并请求不出现在 `issue search` 里**，它们由 `pr search` 列；`pr search` 的 `-s` 默认同样只列打开的，已合并与已关闭的只在 `-s closed`/`-s all` 里出现。
 - 每页 25 条，`-p` 翻页、`--all` 全取；没有每页条数参数。
 - **按标签筛选只在标签确实挂在票上时才有意义。** 实测：给 5 号票挂上「再来一个」后 `fj issue search -l 再来一个` 回 `1 issue` 并列出 `#5`；筛选依据是标签在仓库里存在、并与票上的标签对上。**标签名写错（仓库里根本没有这个标签）时服务端忽略这一条筛选，回全部票、退出码 0**，例如 `fj issue search -l nosuchlabel` 回 `5 issues` 与全部打开的票；写对一个「暂时没人挂」的标签（如当时仓库里的 `bug`）则回 `Page 1 out of 0 pages in total (0 issues)`。所以房间不能拿「筛选结果为空」或「筛选结果非空」去判断标签是否存在，要先用 `fj repo labels view` 读标签清单。
-- **`QUERY` 位置参数按票标题与正文里的词过滤，中文可用。** 实测 `fj issue search 里程碑` 回 4 条（标题或正文含「里程碑」的），`fj issue search 完全不存在的中文词` 回 `Page 1 out of 0 pages in total (0 issues)`。同一条查询用网页接口复核对得上。也就是说这一条参数本身是好的，第一版子代理笔记里「中文检索词不生效」的说法不成立，不要再沿用。
+- **`QUERY` 位置参数按词过滤，中文可用，但不是「标题或正文里含这几个字就命中」的字面匹配。** 复测结果：`fj issue search 完全不存在的中文词` 回 0 条；一个确实出现在 6 张票标题或正文里的中文词（「里程碑」）在对照环境回 7 条，而按网页接口 `q=里程碑` 只该命中 5 条（含合并请求共 9 张里 5 张）——也就是说它既不是子串匹配，也不是等价于接口的 `q`，更像按词切开后做了模糊或分词的检索（Forgejo 的检索索引对中文分词的细节没有在一手文档里查到，本次不下断言）。跨环境比对时，主环境另一套数据上曾把 `q=里程碑` 与 `q=研究票` 都查回全部票，结果与数据有关。第一版子代理笔记把它写成「中文检索词不生效」并不准确：中文词能筛，只是命中集合与字面直觉不一致；房间不要用 `QUERY` 做「有没有这张票」的精确判断，要看结果里的编号。
 - 票与合并请求共用编号，所以同一个编号只属于其中一种。合并请求的命令只在合并请求编号上成功（`pr view 5` 回 `not found: The target couldn't be found.`）；反过来在合并请求编号上 `issue view 1` 也能读到这条合并请求（对照环境实测）。
 ## 十二、语言环境与颜色
 
@@ -1236,7 +1236,7 @@ $ fj user following labadmin
 - **有回执、只在标准错误里、标准输出为空的**：`fj issue templates`。两座测试仓库都没有模板与联系信息时回 `No issue templates or contact info.` 以及 `'--no-template' is allowed`，退出码 0。
 - 有一小块只在网页上成立或只在服务端出现的行为，是用接口核对过的，没有逐一打开网页界面确认：例如网页上「活动可见性」的切换（第十六章第 2 小节）。
 - 收尾：两套环境的容器都停掉，数据目录 `data/` 保留在 `/tmp/forgejo-lab/` 与 `/tmp/forgejo-lab2/`；fj 的登录文件里已把两台实验主机的条目注销。仓库与笔记里没有任何令牌原文。
-- 收尾之后又补跑了一轮（2026-12-06 12:25）：重新起了两套环境，测自依赖（第八章第 2 小节）、标签筛选与中文检索（第十一章）、伪终端下的输出（第十二章）、`issue templates`（本章与第十八章）。补跑完再次停掉容器、注销登录。
+- 收尾之后又补跑了一轮（2026-12-06 12:25）：重新起了两套环境，测自依赖（第八章第 2 小节）、标签筛选与中文检索（第十一章）、伪终端下的输出（第十二章）、`issue templates`（本章与第十八章）。补跑完再次停掉容器、注销登录。子代理提出「中文检索」两套数据结论不一致后，又第三次起对照环境核对并改写该条（只动笔记，不改结论方向）。
 
 ## 二十、没测到的部分
 
@@ -1264,6 +1264,7 @@ $ fj user following labadmin
 ```
 cd /tmp/fj-clone-probe && LC_ALL=en_US.UTF-8 fj issue search -l nosuchlabel     # 标签名写错：服务端忽略筛选，回全部票
 cd /tmp/fj-clone-probe && LC_ALL=en_US.UTF-8 fj issue search 完全不存在的中文词   # 空结果
+cd /tmp/fj-clone-probe && LC_ALL=en_US.UTF-8 fj issue search 里程碑        # 命中数不等于字面含该词的票数
 cd /tmp/forgejo-lab/repo && fj issue depend add 5 5 && fj issue depend list 5 && fj issue depend remove 5 5   # 自依赖
 ```
 
