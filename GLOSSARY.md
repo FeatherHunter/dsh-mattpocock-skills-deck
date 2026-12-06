@@ -39,7 +39,7 @@
 - **五方职责**: UI 层（只消费契约产物渲染）/ 契约层（定义接口与求值）/ 后端层（声明检查目录与动作、实现操作）/ 平台抽象层（封装 OS 能力原语）/ OS 底座层（各 OS 具体实现）。
 ## Forgejo 后端词条（2026-12-05 定版 · 探索地图 #28）
 
-- **Forgejo 房间（Forgejo room）**: 计划新增的房间（目录 `src/tracker/rooms/forgejo/`，后端编号 `forgejo`），只通过 **fj** 读写 Forgejo 实例上的票；建成后 Gitea 房间只管 Gitea 实例，不再接管 Forgejo。 _Avoid_: 把 Forgejo 实例继续算作 Gitea 后端、把 fj 叫「执行器」（执行器是 Gitea 房间里 gt 与 tea 的叫法）
+- **Forgejo 房间（Forgejo room）**: 计划新增的房间（目录 `src/tracker/rooms/forgejo/`，后端编号 `forgejo`），只通过 **fj** 读写 Forgejo 实例上的票；建成后 Gitea 房间只管 Gitea 实例，不再接管 Forgejo。 识别的三条信号（声明文件写 Forgejo、远端地址含 forgejo、托管站 codeberg.org 作弱信号）与预检两步见 ADR 20261205 决定六。 _Avoid_: 把 Forgejo 实例继续算作 Gitea 后端、把 fj 叫「执行器」（执行器是 Gitea 房间里 gt 与 tea 的叫法）
 - **forgejo-cli**: Forgejo 社区维护的命令行客户端，仓库在 Codeberg 的 forgejo-contrib/forgejo-cli，用 Rust 编写；本插件以它的 v0.7.0 为兼容基准。 _Avoid_: forgejo cil（误拼）、Forgejo CLI、fj cli
 - **fj**: forgejo-cli 安装后的命令名；文档、代码与日志里提到这条命令时一律写 `fj`。 _Avoid_: forgejo 命令、forgejo-cli 命令（命令名本身就是 fj）
 
