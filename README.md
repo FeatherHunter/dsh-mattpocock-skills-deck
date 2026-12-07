@@ -204,6 +204,8 @@ DSH侧边栏-总览任务面板全貌。通过插件内置SKILLS的任务拆分�
 | [@ACGNnsj](https://github.com/ACGNnsj) | 🌹🌹🌹 | [#1498](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/1498) [#1809](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/1809) [#1771](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/pull/1771) |
 | [@anupamme](https://github.com/anupamme) | 🌹🌹🌹 | [#727](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/pull/727) [#728](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/pull/728) [#1156](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/pull/1156) |
 | [@9agj](https://github.com/9agj) | 🌹🌹🌹 | [#992](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/992) [#993](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/993) [#994](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/994) |
+| [@Mu-1221](https://github.com/Mu-1221) | 🌹🌹 | [#1983](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/1983) [#1984](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/1984) |
+| [@mk3962](https://github.com/mk3962) | 🌹🌹 | [#1981](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/1981) [#1982](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/1982) |
 | [@f2406293319-star](https://github.com/f2406293319-star) | 🌹🌹 | [#1859](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/1859) [#1880](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/1880) |
 | [@CypressStar](https://github.com/CypressStar) | 🌹🌹 | [#1671](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/1671) [#1808](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/1808) |
 | [@q4452542007](https://github.com/q4452542007) | 🌹🌹 | [#1555](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/1555) [#1578](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/discussions/1578) |
@@ -217,6 +219,7 @@ DSH侧边栏-总览任务面板全貌。通过插件内置SKILLS的任务拆分�
 | [@tafcear](https://github.com/tafcear) | 🌹🌹 | [#422](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/422) [#432](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/432) |
 | [@xiSage](https://github.com/xiSage) | 🌹🌹 | [#435](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/435) [#436](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/discussions/436) |
 | [@angenet](https://github.com/angenet) | 🌹🌹 | [#262](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/262) [#295](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/295) |
+| [@legend0702](https://github.com/legend0702) | 🌹 | [#1980](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/1980) |
 | [@One-Big-Bug](https://github.com/One-Big-Bug) | 🌹 | [#1979](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/1979) |
 | [@MattLYT](https://github.com/MattLYT) | 🌹 | [#1978](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/pull/1978) |
 | [@meimei-123](https://github.com/meimei-123) | 🌹 | [#1977](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/1977) |

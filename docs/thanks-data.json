@@ -283,6 +283,22 @@
       "comments": [],
       "lastActive": "2026-11-30T03:46:34Z"
     },
+    "Mu-1221": {
+      "issues": [
+        {
+          "n": 1983,
+          "at": "2026-12-06T17:56:34Z"
+        },
+        {
+          "n": 1984,
+          "at": "2026-12-06T17:56:35Z"
+        }
+      ],
+      "prs": [],
+      "discussions": [],
+      "comments": [],
+      "lastActive": "2026-12-06T17:56:35Z"
+    },
     "Niefee": {
       "issues": [
         {
@@ -677,6 +693,18 @@
       "comments": [],
       "lastActive": "2026-11-01T01:46:59Z"
     },
+    "legend0702": {
+      "issues": [
+        {
+          "n": 1980,
+          "at": "2026-12-06T13:39:57Z"
+        }
+      ],
+      "prs": [],
+      "discussions": [],
+      "comments": [],
+      "lastActive": "2026-12-06T13:39:57Z"
+    },
     "li873582595": {
       "comments": [],
       "discussions": [],
@@ -748,6 +776,22 @@
       "discussions": [],
       "comments": [],
       "lastActive": "2026-11-08T00:35:55Z"
+    },
+    "mk3962": {
+      "issues": [
+        {
+          "n": 1981,
+          "at": "2026-12-06T16:34:50Z"
+        },
+        {
+          "n": 1982,
+          "at": "2026-12-06T16:58:15Z"
+        }
+      ],
+      "prs": [],
+      "discussions": [],
+      "comments": [],
+      "lastActive": "2026-12-06T16:58:15Z"
     },
     "mxn404": {
       "issues": [],
@@ -1137,6 +1181,6 @@
   },
   "cursors": {
     "discussions": 1953,
-    "issues": 1979
+    "issues": 1984
   }
 }
