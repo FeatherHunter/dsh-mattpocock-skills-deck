@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-06T14:05:45.934Z",
+  "generatedAt": "2026-11-30T03:53:00.250Z",
   "generatedBy": "node scripts/gate-map.mts",
   "chainLength": 600,
   "gateCount": 600,
@@ -11716,6 +11716,7 @@
       "step": "node tests/verify-markdown-backend.ts",
       "file": "tests/verify-markdown-backend.ts",
       "guards": [
+        "src/host/tracker/snapshot.ts",
         "src/tracker/rooms/markdown/comments.ts",
         "src/tracker/rooms/markdown/counts.ts",
         "src/tracker/rooms/markdown/index.ts",
@@ -11733,6 +11734,7 @@
         "tests/tracker-contract/harness.ts"
       ],
       "dirs": [
+        "src/host/tracker",
         "src/tracker/rooms/markdown",
         "tests/fixtures/markdown-sample",
         "tests/tracker-contract",
@@ -11742,7 +11744,7 @@
       "buildOutputOnly": false,
       "completionRecord": false,
       "expectedAssertions": 0,
-      "reason": "归属来自：载入模块（require / import / pathToFileURL） 9 条；静态 import 说明符 5 条；源码里的路径字面量 1 条"
+      "reason": "归属来自：载入模块（require / import / pathToFileURL） 9 条；静态 import 说明符 6 条；源码里的路径字面量 1 条"
     },
     {
       "step": "node tests/verify-markdown-label-colors.ts",
@@ -15301,6 +15303,7 @@
       "node tests/verify-dirwritable.ts",
       "node tests/verify-generic-catalog.ts",
       "node tests/verify-map-first-frame.ts",
+      "node tests/verify-markdown-backend.ts",
       "node tests/verify-multi-effort-panel.ts",
       "node tests/verify-multi-effort.ts",
       "node tests/verify-time-config.ts",
