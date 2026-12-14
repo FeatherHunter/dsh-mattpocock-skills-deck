@@ -765,6 +765,18 @@
       "comments": [],
       "lastActive": "2026-11-04T01:18:38Z"
     },
+    "lone-blank": {
+      "issues": [
+        {
+          "n": 1989,
+          "at": "2026-12-14T12:25:45Z"
+        }
+      ],
+      "prs": [],
+      "discussions": [],
+      "comments": [],
+      "lastActive": "2026-12-14T12:25:45Z"
+    },
     "mdc707": {
       "issues": [],
       "prs": [],
@@ -1205,6 +1217,6 @@
   },
   "cursors": {
     "discussions": 1953,
-    "issues": 1988
+    "issues": 1989
   }
 }
