@@ -157,7 +157,7 @@ export function hiddenHeaderValue(text: unknown, name: string): string {
 }
 
 /** 把隐藏注释里的名单拆成若干段：逗号、全角逗号、顿号都算分隔。 */
-function splitHiddenList(value: string): string[] {
+function splitFieldList(value: string): string[] {
   return String(value || '').split(/[,\uFF0C\u3001]+/).map((one) => one.trim()).filter(Boolean)
 }
 
@@ -220,7 +220,7 @@ export function assigneesFromFile(text: unknown): { found: boolean; value: Array
     //   明确空名单（解除认领后留的痕迹），与根本没有这一行（这份文件没记下是谁）不是一回事。
     const hidden = hiddenCommentOf(raw, 'DSH-ASSIGNEES')
     if (!hidden.found) return { found: false, value: [] }
-    const names = splitHiddenList(hidden.value)
+    const names = splitFieldList(hidden.value)
     return { found: true, value: names.map((login) => ({ login: login, kind: 'user' as const })) }
   }
   const names = String(m[1] || '').split(/[,\uFF0C]+/).map((s) => s.trim()).filter(Boolean)
@@ -273,21 +273,25 @@ export function parseMd(text: unknown, meta: ParseMeta): Issue {
     customFields = [{ name: 'Type', value: typeRaw, type: 'single', options: ['research', 'prototype', 'grilling', 'task'] }]
   }
   const blockedRaw = (/^\s*(?:\*\*)?Blocked\s+by(?:\*\*)?\s*[:\uFF1A][ \t]*(?:\*\*)?[ \t]*(.+)$/im.exec(field)?.[1]?.trim() || '')
-    || splitHiddenList(hiddenHeaderValue(raw, 'DSH-BLOCKED-BY')).join(', ')
-  let blockedBy = []
-  if (blockedRaw) {
-    const parts = blockedRaw.split(/[,,\s]+/).map((s) => s.trim()).filter(Boolean)
-    // above split uses comma, fullwidth comma, whitespace
-    const realParts = blockedRaw.split(/[,\uFF0C\s]+/).map((s) => s.trim()).filter(Boolean)
-    const useParts = realParts.length ? realParts : parts
-    for (const p of useParts) {
-      const m = /#?(\d+)/.exec(p)
-      if (m) {
-        const k = String(m[1]).padStart(2, '0')
-        blockedBy.push({ key: k, title: '' }) // #1676：只存 key，状态由读路径回填；读不到就是未知，不预写成 open。
+    || splitFieldList(hiddenHeaderValue(raw, 'DSH-BLOCKED-BY')).join(', ')
+  // 标题中也可能有逗号。进入标题后，用 # 或下一个「编号:」区分新引用与标题里的纯数字。
+  let readingTitle = false
+  const blockerKeys = new Set<string>()
+  for (const entry of splitFieldList(blockedRaw)) {
+    const titled = /^#?(\d+)[ \t]*[:\uFF1A]/.exec(entry)
+    if (titled) {
+      blockerKeys.add(titled[1].padStart(2, '0'))
+      readingTitle = true
+      continue
+    }
+    const numberedList = readingTitle ? /^#\d+(?:[ \t]+#\d+)*$/ : /^#?\d+(?:[ \t]+#?\d+)*$/
+    if (numberedList.test(entry)) {
+      for (const key of entry.split(/[ \t]+/)) {
+        blockerKeys.add(key.replace(/^#/, '').padStart(2, '0'))
       }
     }
   }
+  const blockedBy = Array.from(blockerKeys, (key) => ({ key, title: '' }))
   // Labels: 调色盘模型（#312 定版）——票只写名，色在总表；#634 每段剥掉文档写法带进来的成对引号/反引号。
   // #1790：可见 Labels: 行与隐藏 DSH-LABELS 都算标签来源；先收集，过滤 triage 与合成状态标签留到 statusRead 之后。
   const visibleLabelNames: string[] = []
@@ -297,7 +301,7 @@ export function parseMd(text: unknown, meta: ParseMeta): Issue {
     if (name) visibleLabelNames.push(name)
   }
   // 新布局把标签写在 DSH-LABELS 隐藏注释里；没有这一行按空（不抛、空数组）。
-  const hiddenLabelNames = splitHiddenList(hiddenHeaderValue(raw, 'DSH-LABELS')).map((name) => stripLabelDecoration(name)).filter((name) => !!name)
+  const hiddenLabelNames = splitFieldList(hiddenHeaderValue(raw, 'DSH-LABELS')).map((name) => stripLabelDecoration(name)).filter((name) => !!name)
   // 判对象类型沿用旧口径：有可见 Labels 行就只看它，否则看隐藏标签。
   const labelNamesForType = labelsMatch ? visibleLabelNames : hiddenLabelNames
   const comments = parseComments(raw, meta)
