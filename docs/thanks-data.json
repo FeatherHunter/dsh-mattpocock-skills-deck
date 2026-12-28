@@ -545,6 +545,23 @@
       "lastActive": "2026-10-08T02:00:51Z",
       "prs": []
     },
+    "billcshi": {
+      "issues": [
+        {
+          "n": 1992,
+          "at": "2026-12-28T09:48:19Z"
+        }
+      ],
+      "prs": [
+        {
+          "n": 1993,
+          "at": "2026-12-28T09:59:43Z"
+        }
+      ],
+      "discussions": [],
+      "comments": [],
+      "lastActive": "2026-12-28T09:59:43Z"
+    },
     "clipsheep6": {
       "issues": [
         {
@@ -1241,6 +1258,6 @@
   },
   "cursors": {
     "discussions": 1991,
-    "issues": 1990
+    "issues": 1993
   }
 }
