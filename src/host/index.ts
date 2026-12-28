@@ -21,7 +21,7 @@ export default {
     // 启动门（2026-09-26）：subprocess/timer 晚到时不再静默跳过——旧代码直接 return， wiring 与工具注册 hook 从没跑起来，deck 工具永不注册还查无对证。 先试一次；不齐就挂到框架依赖门上等人齐（官方 ctx.inject 写法，见 dsh-tool-pwsh）； 30 秒还没齐落一条 warn。 为何只能留在入口，见账本 §1。
     const bootBody = () => {
     const subprocess = ctx.get('subprocess')
-    const timer = ctx.get('timer')
+    const timer = ctx.get('std:timer') ?? ctx.get('timer')
     const fs = ctx.get('fs')
     if (subprocess === undefined || timer === undefined) return false
 
@@ -382,12 +382,12 @@ export default {
     }
     if (bootBody()) return
     let booted = false
-    const bootOnce = () => { if (booted) return; booted = true; try { bootBody() } catch (eBoot) {} }
-    try { ctx.inject(['subprocess', 'timer'], bootOnce) } catch (eInj) { bootOnce() }
-    // 这个延时是「等 subprocess/timer 就绪最多等多久」，值来自中央 YAML 的 hostBootDeferMs 键
-    // （生成常量 HOST_BOOT_DEFER_MS）；本文件是插件入口、不许加静态 import，所以这里同样动态 import。
-    // 这段只是诊断警告（到点只记一条日志，不触发启动），import 失败就静默跳过，不影响上面的注入路径。
-    // 注意：上面第 46 行的 _timeCfg 住在另一个函数里，这里够不着，所以把动态 import 直接写在这里。
+    const bootOnce = () => { if (booted) return; try { booted = bootBody() } catch (eBoot) {} }
+    // DSH 0.4 改了服务名。分开等，不能要求新旧两个名字同时存在。
+    for (const key of ['std:timer', 'timer']) {
+      try { ctx.inject(['subprocess', key], bootOnce) } catch (eInj) { bootOnce() }
+    }
+    // 入口禁静态导入。动态读取 hostBootDeferMs 只为超时告警，失败不影响启动。
     import('../shared/time-config/src/values.js').then(function (tc: any) {
       setTimeout(() => {
         if (booted) return

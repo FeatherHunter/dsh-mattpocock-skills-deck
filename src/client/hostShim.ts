@@ -20,7 +20,7 @@ declare const React: any;
     //   整面板变成一条红条（当年那格挂在 better-sidebar 的容器里，它用 RenderBoundary 把异常画成了红条；
     //   2026-09-21 起本插件不再用 better-sidebar，但 Web 壳这条上下文仍在，降级逻辑照旧保留）。
     //   根治：timer 恒为非空包装对象——timeout 优先走原服务；缺失时降级原服务的 setTimeout；再缺失用全局 setTimeout。
-    export const _timerRaw: any = ctx.get('timer')
+    export const _timerRaw: any = ctx.get('std:timer') ?? ctx.get('timer')
     export const timer: any = {
       timeout: function (fn: any, ms: any) {
         try {
