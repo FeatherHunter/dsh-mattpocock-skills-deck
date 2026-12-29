@@ -252,6 +252,7 @@ Thanks to everyone who opened an issue, sent a PR, or joined a discussion — yo
 | [@tafcear](https://github.com/tafcear) | 🌹🌹 | [#422](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/422) [#432](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/432) |
 | [@xiSage](https://github.com/xiSage) | 🌹🌹 | [#435](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/435) [#436](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/discussions/436) |
 | [@angenet](https://github.com/angenet) | 🌹🌹 | [#262](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/262) [#295](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/295) |
+| [@Bianim](https://github.com/Bianim) | 🌹 | [#1994](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/pull/1994) |
 | [@Lohehong](https://github.com/Lohehong) | 🌹 | [#1991](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/discussions/1991) |
 | [@reflux-mow](https://github.com/reflux-mow) | 🌹 | [#1990](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/1990) |
 | [@lone-blank](https://github.com/lone-blank) | 🌹 | [#1989](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/1989) |
