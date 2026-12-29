@@ -9,7 +9,7 @@
  *
  * 许可证（LICENSED，行级内容匹配，是过渡债务的显式登记处，清尾批删码后自动收紧）：
  *   MATT_REPO | mattpocock/skills | skills@latest | installSkills（与后端无关的技能仓库常量与安装指引）
- *   dsh-mattpocock-skills-deck（#repo-link：本插件自身仓库主页 URL，构建期注入产物，与后端无关）
+ *   dsh-matt-workflow（#repo-link：本插件自身仓库主页 URL，构建期注入产物，与后端无关）
  *   FeatherHunter/dsh-（#520：作者其他插件静态链接；base 包接入后这些链接改由包内清单渲染）
  *   PREVIEW_VALUES（设置页演示数据）；清尾批后 LEGACY_LINK_TEMPLATES/typeof 守卫/LEGACY_ISSUE_URL 已全部删除，不再登记
  *   base 包数据基线（base-data）：contacts/plugins 清单随 dsh-featherhunter-plugin-base 的客户端产物整份内联
@@ -30,7 +30,7 @@ const bad = function (name) { failed = true; console.log('  FAIL', name) }
 const RE_F1 = /(===|==)\s*['"](github|gitlab|markdown)['"]|['"](github|gitlab|markdown)['"]\s*(===|==)/
 const RE_F2 = /https:\/\/github\.com|https:\/\/gitlab\.com/
 const RE_F3 = /\{\s*id:\s*'(github|markdown|gitlab)'\s*,\s*label:/
-const RE_LICENSED = /MATT_REPO|mattpocock\/skills|skills@latest|installSkills|PREVIEW_VALUES|dsh-mattpocock-skills-deck|FeatherHunter\/dsh-|FeatherHunter\/featherhunter-plugin-manage|FeatherHunter\/ilife|["']https:\/\/github\.com\/["'] \+ plugin\.repo/ // #231 清尾后仅剩可留项：技能仓库常量/安装指引文案/演示预览值；#repo-link 登记本插件自身仓库主页 URL（构建注入产物）；#520 登记作者其他插件静态链接前缀；base-data 登记 base 包内联数据里的作者网址与 GitHub 地址兜底拼接
+const RE_LICENSED = /MATT_REPO|mattpocock\/skills|skills@latest|installSkills|PREVIEW_VALUES|dsh-matt-workflow(?![-\w])|Bianim\/dsh-matt-workflow(?![-\w])(?:["'`/?#\s]|$)|FeatherHunter\/dsh-|FeatherHunter\/featherhunter-plugin-manage|FeatherHunter\/ilife|["']https:\/\/github\.com\/["'] \+ plugin\.repo/ // #231 清尾后仅剩可留项：技能仓库常量/安装指引文案/演示预览值；#repo-link 登记本插件自身仓库主页 URL（构建注入产物），只认精确的 Bianim/dsh-matt-workflow，包名与仓库名都带精确边界，别名相邻的其它仓库必须报红；#520 登记作者其他插件静态链接前缀；base-data 登记 base 包内联数据里的作者网址与 GitHub 地址兜底拼接
 function stripComments(buf) { return buf.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '') }
 
 function scanLabel(rel, buf) {
@@ -82,6 +82,16 @@ for (const a of ['client.js', path.join('package', 'lib', 'client.js')]) {
   const probe = "const x = sel.backendId === 'github'"
   if (RE_F1.test(probe)) ok('先验：插入品牌分支可被识别（变红能力成立）')
   else bad('先验失败：F1 抓不住样例分支')
+  // Bianim 豁免收窄自证：精确的本插件仓库放行，相邻的其它 dsh- 仓库与本插件名加后缀的仓库必须报红。
+  const exactRepo = "const u = 'https://github.com/Bianim/dsh-matt-workflow/issues'"
+  if (RE_F2.test(exactRepo) && RE_LICENSED.test(exactRepo)) ok('先验：精确本插件仓库地址被放行')
+  else bad('先验失败：精确本插件仓库地址未被放行')
+  const siblingRepo = "const u = 'https://github.com/Bianim/dsh-other-plugin'"
+  if (RE_F2.test(siblingRepo) && !RE_LICENSED.test(siblingRepo)) ok('先验：Bianim 名下其它仓库地址被抓红')
+  else bad('先验失败：Bianim 名下其它仓库地址未被抓红')
+  const suffixedRepo = "const u = 'https://github.com/Bianim/dsh-matt-workflow-fork'"
+  if (RE_F2.test(suffixedRepo) && !RE_LICENSED.test(suffixedRepo)) ok('先验：本插件名加后缀的仓库地址被抓红')
+  else bad('先验失败：本插件名加后缀的仓库地址未被抓红')
 }
 
 console.log(failed ? '\n[client-hardcode-gate] FAIL (' + passed + ' passed)' : '\n全部通过 · client 硬编码门禁生效 (' + passed + ')')

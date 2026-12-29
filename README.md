@@ -1,4 +1,4 @@
-<h1 align="center">dsh-mattpocock-skills-deck</h1>
+<h1 align="center">dsh-matt-workflow</h1>
 
 <div align="center">
 
@@ -11,7 +11,7 @@
 
 *Part the fog of war, see the end — MattSkillsDeck handles the rest.*
 
-[![版本](https://img.shields.io/npm/v/dsh-mattpocock-skills-deck?label=%E7%89%88%E6%9C%AC)](https://www.npmjs.com/package/dsh-mattpocock-skills-deck) [![下载量](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.npmjs.org%2Fdownloads%2Fpoint%2Flast-month%2Fdsh-mattpocock-skills-deck&query=%24.downloads&label=%E4%B8%8B%E8%BD%BD%E9%87%8F&suffix=%2F%E6%9C%88&color=brightgreen)](https://www.npmjs.com/package/dsh-mattpocock-skills-deck) [![下载总量](https://img.shields.io/npm/dt/dsh-mattpocock-skills-deck?label=%E4%B8%8B%E8%BD%BD%E6%80%BB%E9%87%8F&color=red)](https://www.npmjs.com/package/dsh-mattpocock-skills-deck) [![最近更新](https://img.shields.io/github/last-commit/FeatherHunter/dsh-mattpocock-skills-deck?label=%E6%9C%80%E8%BF%91%E6%9B%B4%E6%96%B0&color=FE7D37)](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/commits/main) [![月提交](https://img.shields.io/github/commit-activity/m/FeatherHunter/dsh-mattpocock-skills-deck?label=%E6%8F%90%E4%BA%A4%E6%95%B0&color=DFAB01)](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/graphs/commit-activity) [![技能包](https://img.shields.io/badge/%E6%8A%80%E8%83%BD%E5%8C%85-mattpocock%2Fskills-9D7CD8)](https://github.com/mattpocock/skills) [![欢迎提交PR🌹](https://img.shields.io/badge/%E6%AC%A2%E8%BF%8E%E6%8F%90%E4%BA%A4PR%F0%9F%8C%B9-red.svg)](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues)
+[![版本](https://img.shields.io/npm/v/dsh-matt-workflow?label=%E7%89%88%E6%9C%AC)](https://www.npmjs.com/package/dsh-matt-workflow) [![下载量](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.npmjs.org%2Fdownloads%2Fpoint%2Flast-month%2Fdsh-matt-workflow&query=%24.downloads&label=%E4%B8%8B%E8%BD%BD%E9%87%8F&suffix=%2F%E6%9C%88&color=brightgreen)](https://www.npmjs.com/package/dsh-matt-workflow) [![下载总量](https://img.shields.io/npm/dt/dsh-matt-workflow?label=%E4%B8%8B%E8%BD%BD%E6%80%BB%E9%87%8F&color=red)](https://www.npmjs.com/package/dsh-matt-workflow) [![最近更新](https://img.shields.io/github/last-commit/Bianim/dsh-matt-workflow?label=%E6%9C%80%E8%BF%91%E6%9B%B4%E6%96%B0&color=FE7D37)](https://github.com/Bianim/dsh-matt-workflow/commits/main) [![月提交](https://img.shields.io/github/commit-activity/m/Bianim/dsh-matt-workflow?label=%E6%8F%90%E4%BA%A4%E6%95%B0&color=DFAB01)](https://github.com/Bianim/dsh-matt-workflow/graphs/commit-activity) [![技能包](https://img.shields.io/badge/%E6%8A%80%E8%83%BD%E5%8C%85-mattpocock%2Fskills-9D7CD8)](https://github.com/mattpocock/skills) [![欢迎提交PR🌹](https://img.shields.io/badge/%E6%AC%A2%E8%BF%8E%E6%8F%90%E4%BA%A4PR%F0%9F%8C%B9-red.svg)](https://github.com/Bianim/dsh-matt-workflow/issues)
 
 <span style="color:red">欢迎提交PR，不要求完美无瑕，有缺陷也会在合入后进行优化而不是拒绝，星星之火🔥可以燎原！</span><br>
 唯一要求：使用技能 /pr 填写PR信息。
@@ -26,14 +26,16 @@ npm install -g @deepseek-ai/dsh
 
 # ② 安装 MattSkillsDeck —— --profile 必填：装进你实际使用的 DSH 入口对应的 profile
 #    （装错 profile 等于没装，重启多少次都不会加载）
-dsh plugin --profile web add dsh-mattpocock-skills-deck     # 用自启 web 服务（dsh web）
+dsh plugin --profile web add dsh-matt-workflow     # 用自启 web 服务（dsh web）
 #     或者
-dsh plugin --profile desktop add dsh-mattpocock-skills-deck   # 用 DSH Desktop 桌面应用
-# 锁定最新版更稳（当前 1.9.0-beta.34）：
-dsh plugin --profile web add dsh-mattpocock-skills-deck@1.9.0-beta.34 --registry https://registry.npmjs.org
+dsh plugin --profile desktop add dsh-matt-workflow   # 用 DSH Desktop 桌面应用
+# 锁定最新版更稳（当前 1.0.0-alpha.1）：
+dsh plugin --profile web add dsh-matt-workflow@1.0.0-alpha.1 --registry https://registry.npmjs.org
 #     或者
-dsh plugin --profile desktop add dsh-mattpocock-skills-deck@1.9.0-beta.34 --registry https://registry.npmjs.org
+dsh plugin --profile desktop add dsh-matt-workflow@1.0.0-alpha.1 --registry https://registry.npmjs.org
 ```
+
+> **从旧包迁移**：旧包 `dsh-mattpocock-skills-deck` 不会自动升级到新包，请先通过插件管理器卸载旧包，再安装上面的新包，避免两个包的工具同名冲突。卸载插件包不会删除你的工作区数据，旧票与本地文件仍保留在原处。
 
 > **用 GitHub 后端前的权限前提**：插件替你改 ISSUE，用的是本机 `gh` 已登录账号的权限——建标签、改票需要仓库的 `push` 权限；改指派、流转标签需要 `triage` 权限。账号在该仓库只有 `只读` 权限时，插件会把仓库如实标成只读：改票、打标签与标签流转不可用，浏览与刷新照常。
 
@@ -291,11 +293,11 @@ DSH侧边栏-总览任务面板全貌。通过插件内置SKILLS的任务拆分�
 <!-- STAR-HISTORY-START -->
 <div align="center">
 
-<a href="https://featherhunter.github.io/dsh-mattpocock-skills-deck/star-history.html">
+<a href="https://github.com/Bianim/dsh-matt-workflow/blob/main/docs/star-history.html">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FeatherHunter/dsh-mattpocock-skills-deck/main/docs/star-history-dark.svg?v=202612260000" />
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/FeatherHunter/dsh-mattpocock-skills-deck/main/docs/star-history-light.svg?v=202612260000" />
-  <img alt="Star History Chart" src="https://raw.githubusercontent.com/FeatherHunter/dsh-mattpocock-skills-deck/main/docs/star-history-light.svg?v=202612260000" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Bianim/dsh-matt-workflow/main/docs/star-history-dark.svg?v=202612260000" />
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Bianim/dsh-matt-workflow/main/docs/star-history-light.svg?v=202612260000" />
+  <img alt="Star History Chart" src="https://raw.githubusercontent.com/Bianim/dsh-matt-workflow/main/docs/star-history-light.svg?v=202612260000" />
   </picture>
 </a>
 

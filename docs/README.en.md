@@ -1,4 +1,4 @@
-<h1 align="center">dsh-mattpocock-skills-deck</h1>
+<h1 align="center">dsh-matt-workflow</h1>
 
 <div align="center">
 
@@ -9,7 +9,7 @@ A playable task board for [mattpocock/skills](https://github.com/mattpocock/skil
 
 *Your ⭐ is the brightest star in my night sky.*
 
-[![npm](https://img.shields.io/npm/v/dsh-mattpocock-skills-deck)](https://www.npmjs.com/package/dsh-mattpocock-skills-deck) [![downloads](https://img.shields.io/npm/dm/dsh-mattpocock-skills-deck)](https://www.npmjs.com/package/dsh-mattpocock-skills-deck) [![last-commit](https://img.shields.io/github/last-commit/FeatherHunter/dsh-mattpocock-skills-deck?color=FE7D37)](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/commits/main) [![commit-activity](https://img.shields.io/github/commit-activity/m/FeatherHunter/dsh-mattpocock-skills-deck?color=DFAB01)](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/graphs/commit-activity) [![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey.svg)](../LICENSE) [![skills](https://img.shields.io/badge/skills-mattpocock%2Fskills-9D7CD8)](https://github.com/mattpocock/skills) [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues) [![Roadmap](https://img.shields.io/badge/Roadmap-6f42c1.svg)](ROADMAP.md)
+[![npm](https://img.shields.io/npm/v/dsh-matt-workflow)](https://www.npmjs.com/package/dsh-matt-workflow) [![downloads](https://img.shields.io/npm/dm/dsh-matt-workflow?label=downloads)](https://www.npmjs.com/package/dsh-matt-workflow) [![last-commit](https://img.shields.io/github/last-commit/Bianim/dsh-matt-workflow?color=FE7D37)](https://github.com/Bianim/dsh-matt-workflow/commits/main) [![commit-activity](https://img.shields.io/github/commit-activity/m/Bianim/dsh-matt-workflow?color=DFAB01)](https://github.com/Bianim/dsh-matt-workflow/graphs/commit-activity) [![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey.svg)](../LICENSE) [![skills](https://img.shields.io/badge/skills-mattpocock%2Fskills-9D7CD8)](https://github.com/mattpocock/skills) [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/Bianim/dsh-matt-workflow/issues) [![Roadmap](https://img.shields.io/badge/Roadmap-6f42c1.svg)](ROADMAP.md)
 
 <strong>👇 A mission board you can see, and act on.</strong>
 
@@ -35,13 +35,15 @@ npm install -g @deepseek-ai/dsh
 
 # ② Install MattSkillsDeck — --profile is required: target the profile matching the DSH
 #    entry you actually use (a wrong profile = the plugin never loads, restarts won't help)
-dsh plugin --profile desktop add dsh-mattpocock-skills-deck   # DSH Desktop app (most users)
-# dsh plugin --profile web add dsh-mattpocock-skills-deck     # self-started web server (dsh web)
-# Pin to latest for extra stability (currently 1.9.0-beta.34):
-# dsh plugin --profile desktop add dsh-mattpocock-skills-deck@1.9.0-beta.34 --registry https://registry.npmjs.org
+dsh plugin --profile desktop add dsh-matt-workflow   # DSH Desktop app (most users)
+# dsh plugin --profile web add dsh-matt-workflow     # self-started web server (dsh web)
+# Pin to latest for extra stability (currently 1.0.0-alpha.1):
+# dsh plugin --profile desktop add dsh-matt-workflow@1.0.0-alpha.1 --registry https://registry.npmjs.org
 
 # ③ That's it — the panel opens in DSH's own right sidebar (no third-party plugin needed)
 ```
+
+> **Migrating from the old package**: the old package `dsh-mattpocock-skills-deck` does not auto-upgrade to the new package. Uninstall the old package through the plugin manager first, then install the new package above, so the two packages' tools do not collide by name. Uninstalling the plugin package does not delete your workspace data — your existing tickets and local files stay where they are.
 
 <div align="center">
 
@@ -57,8 +59,8 @@ One restart of the matching DSH entry and it works — zero config. Desktop app:
 Paste this to your AI — it will read the repo, check the environment, and install what's missing:
 
 ```text
-Please install the DeepSeek Harness plugin dsh-mattpocock-skills-deck (MattSkillsDeck).
-Read the repo README first: https://github.com/FeatherHunter/dsh-mattpocock-skills-deck
+Please install the DeepSeek Harness plugin dsh-matt-workflow (MattSkillsDeck).
+Read the repo README first: https://github.com/Bianim/dsh-matt-workflow
 First figure out which profile matches the DSH entry I actually use (DSH Desktop app → desktop; self-started web server → web) and install into that profile.
 Then check the environment and install as needed (skip what's already installed), and report back briefly.
 ```
@@ -72,13 +74,13 @@ The examples below use the web profile — DSH Desktop app users: replace every 
 
 ```bash
 # Install a pinned version
-dsh plugin --profile web add dsh-mattpocock-skills-deck@1.9.0-beta.34 --registry https://registry.npmjs.org
+dsh plugin --profile web add dsh-matt-workflow@1.0.0-alpha.1 --registry https://registry.npmjs.org
 
 # No global install (pin a version like above for extra safety)
-npx --yes @deepseek-ai/dsh plugin --profile web add dsh-mattpocock-skills-deck
+npx --yes @deepseek-ai/dsh plugin --profile web add dsh-matt-workflow
 
 # When an update is silently skipped, point at the official registry
-dsh plugin --profile web add dsh-mattpocock-skills-deck@latest --registry https://registry.npmjs.org
+dsh plugin --profile web add dsh-matt-workflow@latest --registry https://registry.npmjs.org
 ```
 
 </details>
@@ -86,8 +88,8 @@ dsh plugin --profile web add dsh-mattpocock-skills-deck@latest --registry https:
 Upgrade · uninstall (desktop-profile users: replace `--profile web` with `--profile desktop`):
 
 ```bash
-dsh plugin --profile web update dsh-mattpocock-skills-deck   # upgrade
-dsh plugin --profile web remove dsh-mattpocock-skills-deck   # uninstall
+dsh plugin --profile web update dsh-matt-workflow   # upgrade
+dsh plugin --profile web remove dsh-matt-workflow   # uninstall
 ```
 
 <h2 align="center"><sub>WHY</sub><br>Why MattSkillsDeck</h2>
@@ -138,7 +140,7 @@ Matt's official skills site (docs and tutorials): [aihero.dev/skills](https://ww
 That's the pnpm supply-chain policy (`minimumReleaseAge`) in the DSH desktop app: freshly published versions are silently skipped by `dsh plugin update` and the marketplace's update button for a few hours. Fully quit DSH and reopen, then hard-refresh with Ctrl+F5. If it still hasn't updated, install explicitly from the official registry:
 
 ```bash
-dsh plugin --profile web add dsh-mattpocock-skills-deck@latest --registry https://registry.npmjs.org
+dsh plugin --profile web add dsh-matt-workflow@latest --registry https://registry.npmjs.org
 ```
 
 </details>
@@ -149,7 +151,7 @@ dsh plugin --profile web add dsh-mattpocock-skills-deck@latest --registry https:
 The mirror registry has not synced the new release yet: the error URL names a mirror (for example `registry.npmmirror.com`), while the new version is already published on the official registry — nothing failed to publish. Updating works again once the mirror finishes syncing. If you need the new version right away, install explicitly from the official registry (keep the trailing registry parameter in the command below — dropping it sends you back to the mirror):
 
 ```bash
-dsh plugin --profile web add dsh-mattpocock-skills-deck@latest --registry https://registry.npmjs.org
+dsh plugin --profile web add dsh-matt-workflow@latest --registry https://registry.npmjs.org
 ```
 
 Desktop app users: replace `--profile web` with `--profile desktop`.
@@ -205,7 +207,7 @@ If you like this plugin, these might help too:
 
 ---
 
-Questions or ideas? [Open an issue](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues) or start a thread in [discussions](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/discussions)
+Questions or ideas? [Open an issue](https://github.com/Bianim/dsh-matt-workflow/issues) or start a thread in [discussions](https://github.com/Bianim/dsh-matt-workflow/discussions)
 
 A personal project, not affiliated with [mattpocock/skills](https://github.com/mattpocock/skills).
 MIT © FeatherHunter
@@ -322,11 +324,11 @@ And thanks to everyone who left thoughts in comments and discussions. If you hit
 <!-- STAR-HISTORY-START -->
 <div align="center">
 
-<a href="https://featherhunter.github.io/dsh-mattpocock-skills-deck/star-history.html">
+<a href="https://github.com/Bianim/dsh-matt-workflow/blob/main/docs/star-history.html">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FeatherHunter/dsh-mattpocock-skills-deck/main/docs/star-history-dark.svg?v=202612260000" />
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/FeatherHunter/dsh-mattpocock-skills-deck/main/docs/star-history-light.svg?v=202612260000" />
-  <img alt="Star History Chart" src="https://raw.githubusercontent.com/FeatherHunter/dsh-mattpocock-skills-deck/main/docs/star-history-light.svg?v=202612260000" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Bianim/dsh-matt-workflow/main/docs/star-history-dark.svg?v=202612260000" />
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Bianim/dsh-matt-workflow/main/docs/star-history-light.svg?v=202612260000" />
+  <img alt="Star History Chart" src="https://raw.githubusercontent.com/Bianim/dsh-matt-workflow/main/docs/star-history-light.svg?v=202612260000" />
   </picture>
 </a>
 

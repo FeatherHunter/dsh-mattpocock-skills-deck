@@ -1,9 +1,9 @@
 {
-  "name": "dsh-mattpocock-skills-deck",
-  "version": "1.9.0-beta.34",
+  "name": "dsh-matt-workflow",
+  "version": "1.0.0-alpha.1",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/FeatherHunter/dsh-mattpocock-skills-deck.git"
+    "url": "git+https://github.com/Bianim/dsh-matt-workflow.git"
   },
   "description": "🌹安装即自带mattpocock/skills v1.3.2的27个工程与效率技能，无需手动装技能。520亿token打造本插件，在原始技能之上提供10倍的开发效率，也能帮助新手更快上手该技能套件。支持 GitHub 与 GitLab 的 issue；本地 Markdown 为预览版。感谢您的使用和支持💗",
   "engines": {
@@ -19,6 +19,7 @@
     "./client": "./lib/client.js",
     "./tools": "./deck/registration/agent-row.js",
     "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/zh.json": "./locale/zh.json",
     "./package.json": "./package.json"
   },
   "dependencies": {
@@ -34,6 +35,7 @@
     "refresh",
     "workspace-snapshot",
     "cordis.patch.yml",
+    "locale/*.json",
     "bundled-skills",
     "bundled-skills-zh",
     "scripts/",
@@ -63,6 +65,6 @@
       "inject": []
     }
   },
-  "homepage": "https://github.com/FeatherHunter/dsh-mattpocock-skills-deck",
+  "homepage": "https://github.com/Bianim/dsh-matt-workflow",
   "license": "MIT"
 }

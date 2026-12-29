@@ -52,8 +52,8 @@ function deckBaseUI(): any {
     __deckBaseUICache = __baseCreateUI(React, {
       lang: lang,
       selfId: 'deck',
-      repoUrl: 'https://github.com/FeatherHunter/dsh-mattpocock-skills-deck',
-      issuesUrl: 'https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues',
+      repoUrl: 'https://github.com/Bianim/dsh-matt-workflow',
+      issuesUrl: 'https://github.com/Bianim/dsh-matt-workflow/issues',
     })
   }
   return __deckBaseUICache

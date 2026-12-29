@@ -1,4 +1,4 @@
-# dsh-mattpocock-skills-deck bundle 层：插入 Matt Skills Deck 控制面板插件条目
+# dsh-matt-workflow bundle 层：插入 Matt Skills Deck 控制面板插件条目
 # 与 agent 层工具行（#741：九个 deck 工具向 agent 注册走行模块，与宿主行互不干扰）。
 # 行模块零框架引用（不引用工具包，只交纯数据对象），装机时不再多装一份工具包，
 # 真机上全部工具调用一起失败的那次（Cannot read properties of undefined (reading 'prepare')）
@@ -6,9 +6,9 @@
 # 由 dsh plugin --profile <name> add 自动装配（包声明 dsh.bundle.patch），
 # 无需手动编辑任何文件；dsh plugin remove 时自动移除。
 - insert:
-    - id: dsh-mattpocock-skills-deck
-      name: 'dsh-mattpocock-skills-deck'
+    - id: dsh-matt-workflow
+      name: 'dsh-matt-workflow'
       config: {}
-    - id: dsh-mattpocock-skills-deck-tools
-      name: 'dsh-mattpocock-skills-deck/tools'
+    - id: dsh-matt-workflow-tools
+      name: 'dsh-matt-workflow/tools'
       config: {}

@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        > 规范：[发布 Runbook · 生效日期 2026-08-31](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/blob/main/docs/releases/RELEASE-RUNBOOK.md) — 冲突时以更新日期者为准
+        > 规范：[发布 Runbook · 生效日期 2026-08-31](https://github.com/Bianim/dsh-matt-workflow/blob/main/docs/releases/RELEASE-RUNBOOK.md) — 冲突时以更新日期者为准
 
         > **零手动命令**：点此卡填版本后，**AI 全驱动**（AI 按 Runbook 执行发布），人只需在浏览器授权页扫码一次；禁止要求人手动敲命令。
 
@@ -67,7 +67,7 @@ body:
       label: 2 项发布验证（官方源与已装形态）
       description: 发布后独立可验证已生效
       options:
-        - label: "1. 官方源查询验证通过（`npm view dsh-mattpocock-skills-deck --registry https://registry.npmjs.org --prefer-online` 可查到 `vX.Y.Z`）"
+        - label: "1. 官方源查询验证通过（`npm view dsh-matt-workflow --registry https://registry.npmjs.org --prefer-online` 可查到 `vX.Y.Z`）"
           required: true
         - label: "2. 已装形态验证通过（在已装 DSH 中版本号可见，面板行为符合发布内容）"
           required: true

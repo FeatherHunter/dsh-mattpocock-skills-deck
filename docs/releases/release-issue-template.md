@@ -1,4 +1,4 @@
-> 规范：[发布 Runbook · 生效日期 2026-08-31](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/blob/main/docs/releases/RELEASE-RUNBOOK.md) — 冲突时以更新日期者为准
+> 规范：[发布 Runbook · 生效日期 2026-08-31](https://github.com/Bianim/dsh-matt-workflow/blob/main/docs/releases/RELEASE-RUNBOOK.md) — 冲突时以更新日期者为准
 
 > **零手动命令**：本议题创建后，**AI 全驱动执行**（AI 按 Runbook 跑向导、执行 `git`/`npm`/`gh`、落盘与轮询），**人只需在浏览器授权页扫码一次**；**禁止要求人手动敲任何命令**，清单中的命令为 AI 的执行清单。
 
@@ -9,7 +9,7 @@
 ## 版本信息
 
 - **版本号**：`vX.Y.Z`（请替换为实际版本，例如 `v1.7.9`）
-- **生效规范**：[`docs/releases/RELEASE-RUNBOOK.md`](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/blob/main/docs/releases/RELEASE-RUNBOOK.md)（2026-08-31）
+- **生效规范**：[`docs/releases/RELEASE-RUNBOOK.md`](https://github.com/Bianim/dsh-matt-workflow/blob/main/docs/releases/RELEASE-RUNBOOK.md)（2026-08-31）
 - **标签**：`vX.Y.Z` 指向该发布提交
 - **提交标题**：中文完整句且不少于 10 字，例如“发布 vX.Y.Z：xxx 修复与文档同步”
 
@@ -39,7 +39,7 @@
 
 ## 2 项发布验证（官方源与已装形态）
 
-- [ ] 1. 官方源查询验证通过（`npm view dsh-mattpocock-skills-deck --registry https://registry.npmjs.org --prefer-online` 可查到 `vX.Y.Z`）
+- [ ] 1. 官方源查询验证通过（`npm view dsh-matt-workflow --registry https://registry.npmjs.org --prefer-online` 可查到 `vX.Y.Z`）
 - [ ] 2. 已装形态验证通过（在已装 DSH 中版本号可见，面板行为符合发布内容）
 
 ---

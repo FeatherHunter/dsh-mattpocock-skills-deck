@@ -66,7 +66,7 @@
 3. **冒烟测试**：`npm run test:smoke` 必过（client / host / dispatch / render / naming）。
 4. **打包预览**：`npm pack --dry-run` 文件清单仅含白名单，不含密钥、多余文档与私密文件。
 5. **官方源包名占用预检**：显式指向官方源并跳过本地缓存，例如  
-   `npm view dsh-mattpocock-skills-deck --registry https://registry.npmjs.org --prefer-online`  
+   `npm view dsh-matt-workflow --registry https://registry.npmjs.org --prefer-online`  
    不被镜像延迟误判。
 
 > **#1648 起，门禁段由发布脚本一次跑完，只构建一次**：`scripts/publish-token.ps1` 先跑 `npm run build` 生成产物，再跑唯一裁决入口 `npm run verify:parallel`（含五条冒烟）；不再跑会重复构建的整条 `npm test`。任何一步红，脚本都当场非零退出（`GATE-FAIL`），不带着过期产物进入发布。
@@ -133,7 +133,7 @@
 2. 发布到官方源（AI 在交互窗口执行 `(cd package && npm publish --registry https://registry.npmjs.org --auth-type=web)`，人在窗口内按回车→浏览器完成二次验证→再按回车）
 3. 查询验证（AI 执行 `npm view --prefer-online`）
 4. 打标签并推送（AI 执行 `git tag vX.Y.Z && git push origin vX.Y.Z`）
-5. 创建 GitHub Release 并附产物说明（AI 执行 `gh release create`，与 CHANGELOG 同文）。Release 一建好，`.github/workflows/release-tarball.yml` 会自动把 npm 上这一版的原样产物，以固定文件名 `dsh-mattpocock-skills-deck.tgz` 附着到这条 Release 上——不需要 AI 或人再上传。市场里那条「预构建包安装」链接指向的就是这个文件（见第 9 节）。
+5. 创建 GitHub Release 并附产物说明（AI 执行 `gh release create`，与 CHANGELOG 同文）。Release 一建好，`.github/workflows/release-tarball.yml` 会自动把 npm 上这一版的原样产物，以固定文件名 `dsh-matt-workflow.tgz` 附着到这条 Release 上——不需要 AI 或人再上传。市场里那条「预构建包安装」链接指向的就是这个文件（见第 9 节）。
 6. 验证已装形态（AI 在已装 DSH 中验证版本号可见，面板行为符合发布内容）
 
 > 不提供回滚操作。出问题时递增下一个修补版本覆盖，流程保持极简。
@@ -152,7 +152,7 @@
 - 条目里**不要写** `npm:` 之类的字段：npm 包与仓库的关联由市场自己判定——它读发布包 `package/package.json` 里的 `repository`，看它是否指回被收录的那个仓库。手写 `npm:` 会被市场校验直接拒掉，PR 因此过不了。
 - 预构建包链接固定写成下面这一行，不要再写带版本号的资产名（`latest/download` 里的文件名是照字面取的，带版本号的话下一次发版就 404）：
   ```
-  tarball: https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/releases/latest/download/dsh-mattpocock-skills-deck.tgz
+  tarball: https://github.com/Bianim/dsh-matt-workflow/releases/latest/download/dsh-matt-workflow.tgz
   ```
   这个资产由第 8 节第 5 步提到的 workflow 在每次发布 Release 后自动附着，所以链接永远指向最新版，换完之后不再需要为它改条目。（现在条目里那条还钉在 `v1.7.14`，下次更新条目时一并换成上面这行。）
 - 截图与 README 都不用提 PR：`screenshots.json` 放在仓库根、`package.json` 旁边，写 1–8 张图、数组顺序就是市场详情页的展示顺序；两个 README 同理。改完推到 `main`，下一次市场构建自动生效。
@@ -163,7 +163,7 @@
 
 > **触发主体：人一句话，AI 建票** — 人不敲 `gh issue create`，只需点卡填版本或对 AI 说一句话，建票与后续发布全由 AI 驱动。
 
-- 网页入口：通过仓库的议题模板选择器呈现（`.github/ISSUE_TEMPLATE/release.yml`），在 https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/new/choose 显示为“发布 vX.Y.Z”卡，点卡填版本号即由 **AI 感知并代为执行**后续发布（或 AI 据卡创建的议题自动推进）。
+- 网页入口：通过仓库的议题模板选择器呈现（`.github/ISSUE_TEMPLATE/release.yml`），在 https://github.com/Bianim/dsh-matt-workflow/issues/new/choose 显示为“发布 vX.Y.Z”卡，点卡填版本号即由 **AI 感知并代为执行**后续发布（或 AI 据卡创建的议题自动推进）。
 - 对话入口：对 AI 说一句自然话（如“按发布规范发版 v1.7.10”或“按发布规范发版 v1.7.9”）即由 AI 找到本 runbook 与模板文件 `docs/releases/release-issue-template.md` 并代为创建发布议题与执行发布。未提供版本号时需追问而非猜测。
 - 网页卡与对话创建的发布议题正文逐字一致，均由同一模板渲染，首行即引用本 runbook。
 - **零手动命令校验**：若发布要求人手动执行 `gh issue create`/`git`/`npm`，即视为偏离双入口设计，需审查。
@@ -227,9 +227,9 @@ pwsh -NoProfile -File scripts\publish-token.ps1 -TokenFile $env:TEMP\dsh-publish
 
 ### 13.2 只读核对三步（不发布、不改 tag）
 
-1. 从 registry 拉回 tarball：`npm pack dsh-mattpocock-skills-deck@<版本> --registry https://registry.npmjs.org --pack-destination <临时目录>`。
+1. 从 registry 拉回 tarball：`npm pack dsh-matt-workflow@<版本> --registry https://registry.npmjs.org --pack-destination <临时目录>`。
 2. 与冻结候选逐个比对：候选 tgz 的 sha256 记在批次目录的 `pkg/candidate.json` 与清单票的批次评论里；用 `Get-FileHash -Algorithm SHA256` 两两对照，字节数也要一致。beta.32 实测两边都是 1,483,823 字节、sha256 `de94618c…`（完整值 `de94618c47be9c0e594206297337bd3d69e73af5aea73b89e3f641e3da07c261`）。
-3. 读 `dist-tag`：`npm dist-tag ls dsh-mattpocock-skills-deck --registry https://registry.npmjs.org`，确认 `beta` 与 `latest` 的指向符合第 8 节的策略（预发布版本两个 tag 都指向本版；稳定版本只动 `latest`）。
+3. 读 `dist-tag`：`npm dist-tag ls dsh-matt-workflow --registry https://registry.npmjs.org`，确认 `beta` 与 `latest` 的指向符合第 8 节的策略（预发布版本两个 tag 都指向本版；稳定版本只动 `latest`）。
 
 三步都通过，才算「发出去的字节就是验过的字节」；任何一步对不上，按第 8 节「不提供回滚」的口径处理：不删版本、不重发同一版本，评估补一个新版本修正。给 registry 留够时间：脚本的 60 秒预算短于实测可见延迟，人工核对建议至少等 5 分钟再判失败。把脚本的重试预算改长属于另一件事，要单独开票、带测试改，不在这一节里直接改代码。
 
@@ -238,7 +238,7 @@ pwsh -NoProfile -File scripts\publish-token.ps1 -TokenFile $env:TEMP\dsh-publish
 核对通过后如果 `dist-tag` 不符合预期，只补 tag，不重新发布：
 
 ```powershell
-npm dist-tag add dsh-mattpocock-skills-deck@<版本> latest --registry https://registry.npmjs.org
+npm dist-tag add dsh-matt-workflow@<版本> latest --registry https://registry.npmjs.org
 ```
 
 遇到 `E429`（请求过多）按秒退避，等几分钟再试；beta.32 实测第一次 429、稍等后重试成功。token 仍按第 12 节的文件通道传入，命令行里只出现路径。
@@ -273,5 +273,5 @@ npm dist-tag add dsh-mattpocock-skills-deck@<版本> latest --registry https://r
   ③ 新增门禁 `tests/verify-wizard-exit-609.js` 并挂进 `npm run verify`：它驱动真实脚本代码（把 `scripts/wizard-release.sh` 里每一处 `open_url` 调用与第 285–320 行的发布段原样抽出来跑，npm 与调起器都是桩），上面两条缺陷任一条回来都会当场变红；原先的 `tests/verify-release-contract.ts` F 段只做关键字与语法检查，这两条它都拦不住。
   本次为缺陷修正，不改 8+4+2 清单，生效日期保持 2026-08-31。
 - 2026-09-17 增补：第 2 节写明致谢区的花数规则与核对口径——一朵花对应本人提交的一次 Issue 或 PR（按「提交」算、不按「合入」算；只在评论区或讨论区留过言、没提过票的人不带花），并给出两条 `gh` 数花命令与「中英 README、包内说明三处逐行一致」的落地步骤。本次为备注级增补，不改 8+4+2 清单编号，生效日期保持 2026-08-31。
-- 2026-09-20 增补（市场里的预构建包链接接上最新版）：第 8 节第 5 步写明预构建包资产由新增的 `.github/workflows/release-tarball.yml` 在每次发布 Release 后自动附着，文件名固定为 `dsh-mattpocock-skills-deck.tgz`；第 9 节改掉「npm 包发布后可补 `npm:` 字段」这句错误指引（市场现在会拒绝该字段，包与仓库的关联改由发布包的 `repository` 自动判定），并写明预构建包链接的固定写法与「截图、README 改自家仓库即可、不用提 PR」。起因：市场条目里那条 `tarball` 还钉在 `v1.7.14`，而 npm 上已是 `1.7.22`——链接本身有效，但谁从市场点「预构建包安装」，装到的是九版之前的产物。本次为备注级增补，不改 8+4+2 清单编号，生效日期保持 2026-08-31。
+- 2026-09-20 增补（市场里的预构建包链接接上最新版）：第 8 节第 5 步写明预构建包资产由新增的 `.github/workflows/release-tarball.yml` 在每次发布 Release 后自动附着，文件名固定为 `dsh-matt-workflow.tgz`；第 9 节改掉「npm 包发布后可补 `npm:` 字段」这句错误指引（市场现在会拒绝该字段，包与仓库的关联改由发布包的 `repository` 自动判定），并写明预构建包链接的固定写法与「截图、README 改自家仓库即可、不用提 PR」。起因：市场条目里那条 `tarball` 还钉在 `v1.7.14`，而 npm 上已是 `1.7.22`——链接本身有效，但谁从市场点「预构建包安装」，装到的是九版之前的产物。本次为备注级增补，不改 8+4+2 清单编号，生效日期保持 2026-08-31。
 - 2026-10-22 增补：致谢名单改成机器自动追加——第 2 节「随发布手工增补、两条 `gh` 数花、改完跑构建同步包内说明」三句作废，换成每日任务（`.github/workflows/thanks.yml`，每天凌晨与 Star History 错峰跑，也可手动点）加数据源（`docs/thanks-data.json`，游标只看新编号）加离线门禁（`tests/verify-thanks-table.ts`，钉死进位、排序、链接与三处一致）。顺带把两条旧口径对齐到已发生的事实：进位仍是 💐=10、🏆=100、👑=1000、💎=10000；实质参与过编号串的留言记一次（#476 的 snmtg1008、#257 的 271912980 各一朵）。英文致谢同步改成与中文同一结构的三列表格，原先的逐人描述语被表格替代，旧文案留在 git 历史里可查。本次为备注级增补，不改 8+4+2 清单编号，生效日期保持 2026-08-31。
