@@ -18,9 +18,9 @@
 
 4. **惰性加载器与机械委托**：`_xxx()` 这种「第一次用到才 import」的加载器，和一行一个的委托函数。搬走要把几十个依赖项再穿一遍，收益是零、风险不小，留在原地。
 
-## 1. 启动门：subprocess / timer 晚到时怎么办
+## 1. 启动门：subprocess 与计时器服务晚到时怎么办
 
-框架给的 `subprocess` 与 `timer` 可能晚到。旧写法是「不齐就 return」，后果是 wiring 与工具注册 hook 从来没跑起来、deck 工具永不注册还查无对证；现在的写法是先试一次（`bootBody()`），不齐就挂到框架依赖门上等人齐（`ctx.inject(['subprocess', 'timer'], bootOnce)`），并在 30 秒后落一条 warn 说明「宿主启动被推迟」。
+框架给的 `subprocess` 与计时器服务可能晚到；计时器服务的键名在新版宿主是 `std:timer`、在旧版宿主是 `timer`。旧写法是「不齐就 return」，后果是 wiring 与工具注册 hook 从来没跑起来、deck 工具永不注册还查无对证；现在的写法是先试一次（`bootBody()`，取计时器时新键 `std:timer` 优先、旧键 `timer` 兜底），不齐就挂到框架依赖门上等人齐（`ctx.inject(['subprocess', 'std:timer'], bootOnce)` 与 `ctx.inject(['subprocess', 'timer'], bootOnce)` 两条等待列表同时挂，哪一版宿主的键先齐就走哪一条，都认齐之前不假装启动），并在 30 秒后落一条 warn 说明「宿主启动被推迟」。回归门禁是 `tests/verify-std-timer-contract.ts`（只有新键、只有旧键、两键都没有、补键后挂起转启动四种情况都实际跑启动门验过）。
 
 这一段只有启动门本身能留在这里（它决定后面所有装配跑不跑），所以文件里的原注释合并成了一行，末尾加一句指向本节。
 
@@ -116,4 +116,3 @@
 RPC 通道与日志口另有两段历史叙述留在入口的合并注释里（`_rpcChannel` 与 `_log` 处），因为它们的执行路径就在入口文件里。
 
 入口另有**三处直接动态 import**，不属于任何搬迁分组（它们不是「从入口搬走的块」，只是一次性取用）：`tracker/backends/github/client.js`（取超时常量）、`snapshotEnvelope.js`（快照信封）、`platform/deckExec.js`（deck 工具代执行）。本表只登「搬走的块」，这三处不列。
-

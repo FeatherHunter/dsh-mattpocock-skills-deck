@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-06T14:05:45.934Z",
+  "generatedAt": "2026-12-28T16:40:59.937Z",
   "generatedBy": "node scripts/gate-map.mts",
-  "chainLength": 600,
-  "gateCount": 600,
-  "attributedGates": 544,
+  "chainLength": 601,
+  "gateCount": 601,
+  "attributedGates": 545,
   "unattributedGates": 56,
   "buildOutputOnlyGates": 21,
-  "completionRecordedGates": 143,
+  "completionRecordedGates": 144,
   "smokeLength": 8,
   "smokeCompletionRecordedGates": 5,
   "graphFileCount": 962,
@@ -13018,6 +13018,35 @@
       "reason": "它读的是构建产物（package/ 下的打包结果）。产物由整份源码打出来，脚本里看不出产物跟哪个源码文件对应，所以算不出它守着哪条源码路径；挑选门禁时按「只要动到源码就先跑它」保守处理"
     },
     {
+      "step": "node tests/verify-std-timer-contract.ts",
+      "file": "tests/verify-std-timer-contract.ts",
+      "guards": [
+        "package/package.json",
+        "src/client/hostShim.ts",
+        "src/deck/registration/register-options.ts",
+        "src/host/index.ts",
+        "src/refresh/contract/host-timer-ports.ts",
+        "src/refresh/registry/deck-tool-bridge.ts",
+        "src/refresh/rooms/host/refresh-runtime.ts",
+        "src/seam/timer.ts"
+      ],
+      "dirs": [
+        "package",
+        "src/client",
+        "src/deck/registration",
+        "src/host",
+        "src/refresh/contract",
+        "src/refresh/registry",
+        "src/refresh/rooms/host",
+        "src/seam"
+      ],
+      "unattributed": false,
+      "buildOutputOnly": false,
+      "completionRecord": true,
+      "expectedAssertions": 36,
+      "reason": "归属来自 文件头 // 门禁归属: 注释（共 8 条）"
+    },
+    {
       "step": "node tests/verify-strict-module-syntax.ts",
       "file": "tests/verify-strict-module-syntax.ts",
       "guards": [
@@ -14244,6 +14273,7 @@
       "node tests/verify-market-tarball.ts",
       "node tests/verify-parse-leaf.ts",
       "node tests/verify-release-contract.ts",
+      "node tests/verify-std-timer-contract.ts",
       "node tests/verify-tabsfold-leaf.ts",
       "node tests/verify-update-migration.ts",
       "node tests/verify-update-panel.ts",
@@ -14586,6 +14616,7 @@
       "node tests/verify-settings-templates.ts",
       "node tests/verify-settings-view.ts",
       "node tests/verify-setup-describe.ts",
+      "node tests/verify-std-timer-contract.ts",
       "node tests/verify-tabsfold-leaf.ts",
       "node tests/verify-time-config.ts",
       "node tests/verify-ui-feedback.ts",
@@ -15016,6 +15047,7 @@
       "node tests/verify-1612-deck-tool-gate.ts",
       "node tests/verify-895-bulk-deadline.ts",
       "node tests/verify-notification-events.ts",
+      "node tests/verify-std-timer-contract.ts",
       "node tests/verify-suggest-next-steps.ts",
       "node tests/verify-time-config.ts"
     ],
@@ -15252,6 +15284,7 @@
       "node tests/verify-settings-view.ts",
       "node tests/verify-setup-describe.ts",
       "node tests/verify-skill-probe-redcard-and-waiting.ts",
+      "node tests/verify-std-timer-contract.ts",
       "node tests/verify-time-config.ts",
       "node tests/verify-ui-description-single-source.ts",
       "node tests/verify-update-migration.ts",
@@ -15320,6 +15353,7 @@
       "node tests/verify-970-whole-document.ts",
       "node tests/verify-gitlab-single-write.ts",
       "node tests/verify-refresh-workspace-key.ts",
+      "node tests/verify-std-timer-contract.ts",
       "node tests/verify-suggest-next-steps.ts",
       "node tests/verify-time-config.ts"
     ],
@@ -15407,6 +15441,7 @@
       "node tests/verify-1447-gitlab-e2e.ts",
       "node tests/verify-1454-ledger-single-entry.ts",
       "node tests/verify-927-gate-injection.ts",
+      "node tests/verify-std-timer-contract.ts",
       "node tests/verify-time-config.ts"
     ],
     "src/refresh/rooms": [],
@@ -15611,6 +15646,7 @@
       "node tests/verify-refresh-workspace-key.ts",
       "node tests/verify-reply-envelope-parity.ts",
       "node tests/verify-snapshot-cache-first.ts",
+      "node tests/verify-std-timer-contract.ts",
       "node tests/verify-suggest-next-steps.ts",
       "node tests/verify-t1-getrepokey.ts",
       "node tests/verify-time-config.ts",
@@ -15619,7 +15655,8 @@
     ],
     "src/seam": [
       "node tests/verify-chain-env-e2e.ts",
-      "node tests/verify-dependency-rules.ts"
+      "node tests/verify-dependency-rules.ts",
+      "node tests/verify-std-timer-contract.ts"
     ],
     "src/shared": [
       "node tests/verify-build-artifacts.ts",

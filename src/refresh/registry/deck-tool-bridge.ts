@@ -21,7 +21,7 @@ import { DECK_ASSEMBLY_TIMEOUT_MS as CENTRAL_DECK_ASSEMBLY_TIMEOUT_MS, DECK_LOCA
 // #1150 计划游标落盘（planCursorDir / createFilePlanStore）、#1115 计时器口（hostTimers）、
 // #1159 出站控制面（createOutboundControl，与平台通道那一处同源的两处注入点之一）。
 import { createFilePlanStore, planCursorDir } from '../../deck/shell/plan-cursor.js'
-import { hostTimers } from '../contract/host-timer-ports.js'
+import { hostTimers, resolveHostTimer } from '../contract/host-timer-ports.js'
 import { createOutboundControl } from '../rooms/host/outbound-control.js'
 import { publishDeckTable, noteDeckGate } from '../../deck/shell/table-cell.js'
 import { createSandboxPolicyFor } from '../../deck/registration/sandbox-guard.js'
@@ -332,7 +332,7 @@ export function createDeckToolBridge(deps: any): any {
           //   一致，与平台通道那一处（platformChannel.js 的 getTimers）同源，都是宿主 ctx 的 timer 服务。
           timers: (function (): any {
             try {
-              const t: any = (d.ctx && typeof d.ctx.get === 'function') ? d.ctx.get('timer') : undefined
+              const t: any = resolveHostTimer(d.ctx)
               if (!t || typeof t.timeout !== 'function') return undefined
               // 撤销那一档的判据在共享层一处（#1115）：真句柄是可调用的撤销器，全局 clearTimeout 与
               // 先判 .dispose 两种写法在它上面都是空操作，详见 src/refresh/contract/host-timer-ports.ts 文件头。

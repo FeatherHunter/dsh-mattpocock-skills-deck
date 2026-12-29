@@ -47,7 +47,7 @@ import { createQuotaSyncStatus } from './quota-sync-status.js' // #1006：后台
 import { createSessionOpener } from './session-opener.js' // #1444 读路径 / #1445 写路径：刷新后台开会话的唯一装配口（六个取数文件与写路径共用这一份）
 import { createQuotaLogWiring } from './quota-log-wiring.js' // #1627：配额与限流诊断日志的接线（装配开关 quotaLog，关掉则整包不建观察器）
 import { createOutboundControl } from './outbound-control.js'
-import { hostTimers } from '../../contract/host-timer-ports.js' // #758 剩余额度读数接线：差读数先免费读一次，裁决数字不动（平台区，不新增宿主层边）
+import { hostTimers, resolveHostTimer } from '../../contract/host-timer-ports.js' // #758 剩余额度读数接线：差读数先免费读一次，裁决数字不动（平台区，不新增宿主层边）
 // #723（T19c）第 E 件：行级增量那半边（src/refresh/rooms/host/row-patch.js）的装配从这里再往外搬了一格：
 // #1472 起住 ./patch-wiring.js（本文件贴着 350 有效行上限，新增接线不能再往这里堆），写事件取数那一格住 ./write-event-fetch.js。
 import { createPatchWiring } from './patch-wiring.js'
@@ -178,7 +178,7 @@ export function createRefreshWiring(deps: any): any {
         fs: (function (): any { try { return (d.ctx && typeof d.ctx.get === 'function') ? d.ctx.get('fs') : undefined } catch (e: any) { return undefined } })(),
         timers: (function (): any {
           try {
-            const timerSvc: any = (d.ctx && typeof d.ctx.get === 'function') ? d.ctx.get('timer') : undefined
+            const timerSvc: any = resolveHostTimer(d.ctx)
             if (!timerSvc || typeof timerSvc.timeout !== 'function') return undefined
             return hostTimers(timerSvc)
           } catch (e: any) { return undefined }

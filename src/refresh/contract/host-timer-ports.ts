@@ -1,5 +1,6 @@
 /**
- * src/refresh/contract/host-timer-ports.ts —— 宿主计时器服务（ctx.get('timer')）到 OpContext.timers 的共用包装（#1115）。
+ * src/refresh/contract/host-timer-ports.ts —— 宿主计时器服务到 OpContext.timers 的共用包装（#1115）。
+ * 取服务统一走下面的 resolveHostTimer：新版宿主键是 std:timer、旧版宿主键是 timer，先认新键再兜旧键。
  *
  * 为什么要有它：宿主计时器服务由 DSH 里的 @deepseek-ai/cordis-plugin-timer 提供，它的 timeout(回调, 毫秒)
  * 交回的是**一支可调用的函数** —— cordis 的 effect 撤销器。2026-10-14 实测的三种撤销方式：
@@ -11,7 +12,7 @@
  * 对「等不到就判还没答完」这条兜底来说，表现为每次未绑定工作区选后端就多留一个最长 30 秒的活计时器。
  * 这里把它收成一份：调用点只写 `timers: hostTimers(timer)`。
  *
- * 给谁用（宿主里要把 ctx.get('timer') 包成 OpContext.timers 的每一处；2026-11-05 按实际 hostTimers( 调用清点，共四处）：
+ * 给谁用（宿主里要把计时器服务包成 OpContext.timers 的每一处；2026-11-05 按实际 hostTimers( 调用清点，共四处）：
  *   src/host/platformChannel.ts 的 getTimers 与兜底二联的 ctx2、
  *   src/refresh/rooms/host/refresh-runtime.ts 的 backendObj.timers、
  *   src/refresh/registry/deck-tool-bridge.ts 的 timers。
@@ -40,7 +41,7 @@
  */
 
 /**
- * 宿主计时器服务的最小形状：这里只用到 timeout 一个方法（ctx.get('timer') 上的那一支）。
+ * 宿主计时器服务的最小形状：这里只用到 timeout 一个方法（resolveHostTimer 取到的那一支）。
  *
  * 两档签名都要留着，因为宿主里两种用法都真实存在：
  *   · `timeout(回调, 毫秒)` —— 交回撤销器，hostTimers 把它包成 OpContext.timers.setTimeout；
@@ -70,6 +71,26 @@ export function cancelHostTimer(handle: unknown): void {
     if (typeof handle === 'function') { (handle as () => void)(); return }
     if (handle !== undefined && handle !== null) clearTimeout(handle as number)
   } catch (e) { /* 收尾动作：撤不掉也不能把调用方带崩 */ }
+}
+
+/**
+ * 从宿主上下文取计时器服务：新键 `std:timer` 优先，旧键 `timer` 兜底。
+ *
+ * 为什么要有它：DSH 0.4.0-rc.1（升级指南 v0.4.0-alpha.2/cordis-std-timer）把官方 timer
+ * 服务移入 `std` 命名空间，服务键由 `timer` 改为 `std:timer`，旧键 `ctx.timer` 已移除；
+ * 注入旧键 `timer` 的插件在新版上不再激活。先认新键、取不到再认旧键，能在新旧两版宿主
+ * 上都取到同一支服务；两键都没有（或上下文没有 get）时回 undefined，调用方按「没有计时器
+ * 服务」处理，绝不抛——取服务失败不能把宿主启动或工具调用带崩。
+ */
+export function resolveHostTimer(ctx: unknown): HostTimerService | undefined {
+  try {
+    const carrier = ctx as { get?: (key: string) => unknown } | null | undefined
+    if (!carrier || typeof carrier.get !== 'function') return undefined
+    const fresh = carrier.get('std:timer') as HostTimerService | undefined
+    if (fresh !== undefined && fresh !== null) return fresh
+    const legacy = carrier.get('timer') as HostTimerService | undefined
+    return legacy === null ? undefined : legacy
+  } catch { return undefined }
 }
 
 /** 把宿主计时器服务包成 OpContext.timers（六处调用点共用这一份）。 */

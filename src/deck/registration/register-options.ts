@@ -281,10 +281,10 @@ export function makePendingExecute(toolName: unknown): () => Promise<UnknownReco
   }
 }
 
-/** 探针要看的服务清单（只记有无，不记值；通道设计就靠这份清单定）。 */
-export const PROBE_SERVICES = ['tools', 'connection', 'subprocess', 'timer', 'fs', 'sessions', 'agents', 'llm', 'systemPrompt', 'sandboxPolicy', 'jobs', 'approval', 'shell', 'profileContext'] as const
-/** 编译期锁死 14 个：探针清单增减会改变通道设计的输入，改它另立票。 */
-const _assertProbeFourteen: 14 = PROBE_SERVICES.length;
+/** 探针要看的服务清单（只记有无，不记值；通道设计就靠这份清单定）。计时器两键名同时留在清单里：新版宿主只有 `std:timer`、旧版只有 `timer`，探针要在两版上都报得出在不在，不能互相替换。 */
+export const PROBE_SERVICES = ['tools', 'connection', 'subprocess', 'std:timer', 'timer', 'fs', 'sessions', 'agents', 'llm', 'systemPrompt', 'sandboxPolicy', 'jobs', 'approval', 'shell', 'profileContext'] as const
+/** 编译期锁死 15 个：探针清单增减会改变通道设计的输入，改它另立票。 */
+const _assertProbeFifteen: 15 = PROBE_SERVICES.length;
 
 /** 探针定义：不要参数，回服务清单的 JSON 文本（诊断口，通道接通即退役）。 */
 export const probeDefinition = {
@@ -293,13 +293,13 @@ export const probeDefinition = {
   parameters: { type: 'object', properties: {}, additionalProperties: false },
 }
 
-/** 对上下文做一次服务点名，有就记有、没有就记没有（值一律不碰）。 */
+/** 对上下文做一次服务点名，有就记有、没有就记没有（值一律不碰）。取法优先走上下文自己的 get（正门）：没声明过的键直读属性会抛错（带校验的代理对象），没有 get 时才直读属性兜底；输出形状与旧版逐键布尔一致，每键单独兜异常。 */
 export function probeServices(ctx: unknown): UnknownRecord {
   const carrier = ctx as UnknownRecord & { get?: (key: string) => unknown } | null | undefined;
   const out: UnknownRecord = {}
   for (const name of PROBE_SERVICES) {
     let has = false
-    try { const svc = carrier ? (carrier[name] !== undefined ? carrier[name] : (typeof carrier.get === 'function' ? carrier.get(name) : undefined)) : undefined; has = svc !== undefined && svc !== null } catch (e) { has = false }
+    try { const svc = carrier ? (typeof carrier.get === 'function' ? carrier.get(name) : carrier[name]) : undefined; has = svc !== undefined && svc !== null } catch (e) { has = false }
     out[name] = has
   }
   return out

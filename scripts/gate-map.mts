@@ -459,6 +459,10 @@ export const COMPLETION_RECORDED_GATES: Record<string, number> = {
   // 冒烟红而主链绿时整体仍红且分得清是哪段红，--list 在抽查档位下提前说明冒烟会被跳过），
   // 58 条是单跑实测得出的。
   'verify-1158-completion-evidence': 58,
+  // DSH 0.4.0-rc.1 把 timer 服务键改名为 std:timer（升级指南 v0.4.0-alpha.2/cordis-std-timer）：
+  // 宿主启动门与各处取计时器服务改成先认新键、再兜旧键；后续补探针双键、双键先后顺序与
+  // 桥接包装实测，单跑实测 36 条，期望随实际断言数同步改准。
+  'verify-std-timer-contract': 36,
   'verify-1407-next-steps-reminders': 87,
   // 2026-10-24 #1451：下一步建议加了简介这一格（工具侧新增 intro、界面侧新增简介上限常量、
   // 选项按条数均分宽度），相关五扇门禁各自加了断言；下面五个数字都是单跑实测得出的。
@@ -1829,4 +1833,3 @@ function main(): void {
 const invokedDirectly =
   process.argv[1] && path.resolve(process.argv[1]) === path.resolve(url.fileURLToPath(import.meta.url))
 if (invokedDirectly) main()
-

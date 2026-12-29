@@ -28,7 +28,8 @@ export function createPkgTimer(getCtx: () => PkgCtx): {
   return {
     schedule(fn, ms) {
       const ctx = getCtx()
-      const timerSvc = (ctx && ctx.get ? ctx.get('timer') : undefined) as TimerService | undefined
+      // DSH 0.4.0-rc.1 起 timer 服务键改为 std:timer（旧键已移除）：先认新键、取不到再兜旧键。
+      const timerSvc = (ctx && ctx.get ? (ctx.get('std:timer') ?? ctx.get('timer')) : undefined) as TimerService | undefined
       if (timerSvc !== undefined && timerSvc.timeout) return timerSvc.timeout(fn, ms)
       return setTimeout(fn, ms)
     },
