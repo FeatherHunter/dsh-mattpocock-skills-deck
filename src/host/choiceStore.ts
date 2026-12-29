@@ -7,14 +7,16 @@
  * 这里不再提供布局的读写口。文件里遗留的 layouts 栏只为把老数据原样带过去，不删、不再当答案读。
  *
  * 三条硬约束（改这个文件之前先看这三条）：
- *  1. 文件的家是 <用户主目录>/.dsh/mattskillsdeck/choices.json。**不许**改用 repoKeys.js 的 getCacheDir() ——
- *     那是 <DSH 进程启动目录>/.dsh-mattskillsdeck-cache，跟着进程启动目录跑（等于一半的记忆留在原地）。
+ *  1. 文件的家是 <用户主目录>/.dsh/mattskillsdeck/choices.json。**不许**改用运行缓存目录（getCacheDir）——
+ *     这份记录是用户亲手选的后端和布局偏好，要跨 profile、跨启动目录跟着用户走，不是按 profile 分开的
+ *     运行期缓存，所以刻意保留在用户主目录下不随 profile 迁移（登记见 src/shared/profile-storage.ts 的说明）。
  *  2. 写入必须原子：先写临时文件、再改名成正式文件；中途崩掉时正式文件仍是上一份完整可解析的内容。
  *  3. 文件里只存工作区键的散列，不落路径原文；散列只吃宿主规整后的那把键（客户端只送 cwd，不许参与算键）。
  *
- * 用的是 node:fs 而不是平台那套文件服务：这里的家在工作区之外，而平台的文件服务是 DSH 的文件沙箱
- *   （工作区之外写不进去 —— 磁盘缓存当初正是因为「~/.dsh 被拒」才搬到进程启动目录下的）；同层的
- *   updateStore.js 出于同一个原因也是直连 node:fs。fs 可以从外面换掉（门禁就是这么指到临时目录、制造改名失败的）。
+ * 用的是 node:fs 而不是平台那套文件服务：这里的家在工作区之外，而宿主文件服务的写策略只放行工作区，
+ * 工作区之外的写入会被拒。这是插件自有状态的一条先例：私有运行状态改走 profile 直写接口
+ * （src/shared/profile-storage.ts 的 createOwnedRuntimeFileSystem），用户亲手选的偏好仍停在用户主目录下。
+ * fs 可以从外面换掉（门禁就是这么指到临时目录、制造改名失败的）。
  */
 // 本域 tsconfig 有意不加载任何类型包（types 为空），node:crypto / node:fs/promises / node:path 的类型声明
 // 随 @types/node 一起被挡在门外；运行时一定是 Node，这三个模块必然存在。所以只忽略导入这一行的类型错误

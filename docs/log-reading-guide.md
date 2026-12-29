@@ -4,8 +4,9 @@
 
 ## 日志在哪
 
-- **落点**：宿主进程当前目录下缓存目录里的 `logs/` 子目录（本仓就是 `.dsh-mattskillsdeck-cache/logs/`），每个自然天一个文件 `YYYY-MM-DD.log`。每行一条 JSON，四个键：`ts`（epoch 毫秒）、`level`（error / warn / info / debug）、`event`、`fields`。
-- **开关**：缓存目录根下的 `log-switch.json`，和 `logs/` 平级、不在 `logs/` 里面（本仓就是 `.dsh-mattskillsdeck-cache/log-switch.json`），内容 `{"enabled":true}` 才记「按需」那一批。开关关着、或这个文件还没建出来时，只有 error、warn 与「常驻」那一批会落盘。
+- **实际写入路径**：日志包在宿主给的缓存目录（当前 profile 的 `dsh-mattpocock-skills-deck/runtime/`）下再拼一个 `logs/` 子目录写按天文件，即 `<DSH_PROFILE_DIR>/dsh-mattpocock-skills-deck/runtime/logs/<日期>.log`。子目录名由日志包按插件标识派生（`wf` 时就是 `logs`）。每行一条 JSON，四个键：`ts`（epoch 毫秒）、`level`（error / warn / info / debug）、`event`、`fields`。
+- **旧版落点（兼容读取）**：旧版把日志写在宿主进程当前目录下的 `.dsh-mattskillsdeck-cache/logs/`。旧文件原样保留、新旧记录都按同一套逐行 JSON 读取，不改格式；按日期找文件时新目录没有那一天就回落旧目录，同一天两处都有时两份都读并按时间合并。日志工具（`scripts/real-machine/lib/logs.mts`）两种落点都认。
+- **开关**：调试开关只有一个真源——用户主目录下 `.dsh/mattskillsdeck/settings.yaml` 的 `debug.enabled`。目录里遗留的 `log-switch.json` 是旧版复印件，不再有任何代码读它或写它（宿主开机时会顺手删掉）。开关关着时，只有 error、warn 与「常驻」那一批会落盘。
 - **三档的含义**（常驻 / 按需 / 自监控）见 `docs/design/335-logging-contract.md` 第 3 章；**每一档各有多少条、每条允许什么字段，以 `research/489-appendix.md` 第 1 章为准**，本页不抄条数。
 
 ## 读之前先翻两处
@@ -37,7 +38,7 @@
 {"ts":1791837291450,"level":"warn","event":"log.persist.fail","fields":{"op":"readBack","reason":"read-fail","dirHash":"00001505"}}
 ```
 
-它多数时候不代表落盘坏了：开关文件 `log-switch.json` 还没建（等于「开关关着」）时，日志包把「读不到开关文件」也记成一次读回失败，于是每次启动都会多出一条。判断真假看后面的行有没有照常写进来；`op:"persistSwitch"` 或 `reason:"write-fail"` 才是真写不进去。
+它多数时候不代表落盘坏了：旧版在开关文件还没建（等于「开关关着」）时，日志包把「读不到开关文件」也记成一次读回失败，于是每次启动都会多出一条。今天开关只认用户主目录下的那份设置文件，旧的 `log-switch.json` 不再被读，所以新写出的日志里这一类行不会再因为这件事出现；历史日志里看到它时不要当成真故障。判断真假看后面的行有没有照常写进来；`op:"persistSwitch"` 或 `reason:"write-fail"` 是旧版的真写不进去信号，查历史记录时按它认。
 
 ## 这一页不做什么
 

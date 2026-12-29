@@ -38,6 +38,7 @@ import * as path from 'node:path'
 import { printGateResult } from './lib/gate-result.ts'
 import type { Issue, RepositoryRef } from '../src/tracker/contract/entities.ts'
 import { openWorkspaceSnapshot } from '../src/workspace-snapshot/contract/index.ts'
+import { defaultSnapshotDbPath } from '../src/workspace-snapshot/runtime/paths.ts'
 import type { WorkspaceSnapshotHandle } from '../src/workspace-snapshot/contract/types.ts'
 import { issueWritesOf } from '../src/refresh/rooms/host/snapshot-library-adapter.ts'
 import {
@@ -226,7 +227,7 @@ async function run(): Promise<void> {
   try {
     mkdirSync(path.join(tempRoot, 'docs', 'agents'), { recursive: true })
     writeFileSync(path.join(tempRoot, 'docs', 'agents', 'workspace.yaml'), 'name: verify-1922' + String.fromCharCode(10), 'utf8')
-    const dbPath = path.join(tempRoot, '.dsh-mattskillsdeck-cache', 'snapshot', 'github.sqlite')
+    const dbPath = defaultSnapshotDbPath(tempRoot, 'github', REPO.refId)
 
     closeSnapshotLibraries()
     let empty: any = null

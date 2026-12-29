@@ -1,16 +1,16 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-06T14:05:45.934Z",
+  "generatedAt": "2026-12-30T01:14:48.263Z",
   "generatedBy": "node scripts/gate-map.mts",
-  "chainLength": 600,
-  "gateCount": 600,
-  "attributedGates": 544,
-  "unattributedGates": 56,
+  "chainLength": 604,
+  "gateCount": 604,
+  "attributedGates": 547,
+  "unattributedGates": 57,
   "buildOutputOnlyGates": 21,
   "completionRecordedGates": 143,
   "smokeLength": 8,
   "smokeCompletionRecordedGates": 5,
-  "graphFileCount": 962,
+  "graphFileCount": 964,
   "gates": [
     {
       "step": "node tests/verify-1207-splice-ts.ts",
@@ -11388,6 +11388,23 @@
       "reason": "归属来自：读文件调用（readFileSync / readFile / path.join(ROOT, ...)） 6 条；载入模块（require / import / pathToFileURL） 3 条；源码里的路径字面量 1 条"
     },
     {
+      "step": "node tests/verify-legacy-snapshot-migration.ts",
+      "file": "tests/verify-legacy-snapshot-migration.ts",
+      "guards": [
+        "scripts/ts-hook.mts",
+        "src/workspace-snapshot/runtime/migrate-legacy.ts"
+      ],
+      "dirs": [
+        "scripts",
+        "src/workspace-snapshot/runtime"
+      ],
+      "unattributed": false,
+      "buildOutputOnly": false,
+      "completionRecord": false,
+      "expectedAssertions": 0,
+      "reason": "归属来自：静态 import 说明符 1 条；源码里的路径字面量 2 条"
+    },
+    {
       "step": "node tests/verify-log-1627.ts",
       "file": "tests/verify-log-1627.ts",
       "guards": [
@@ -11545,6 +11562,21 @@
       "completionRecord": false,
       "expectedAssertions": 0,
       "reason": "归属来自：读文件调用（readFileSync / readFile / path.join(ROOT, ...)） 10 条；源码里的路径字面量 7 条"
+    },
+    {
+      "step": "node tests/verify-log-locate-fallback.ts",
+      "file": "tests/verify-log-locate-fallback.ts",
+      "guards": [
+        "scripts/real-machine/lib/logs.mts"
+      ],
+      "dirs": [
+        "scripts/real-machine/lib"
+      ],
+      "unattributed": true,
+      "buildOutputOnly": false,
+      "completionRecord": false,
+      "expectedAssertions": 0,
+      "reason": "读到的路径都落在 scripts/ 下（夹具、文档、工具脚本之类），不指向插件源码，所以算不出它守着哪条源码路径"
     },
     {
       "step": "node tests/verify-log-selfmon.ts",
@@ -12110,6 +12142,7 @@
         "src/refresh/rooms/host/probe-handler.ts",
         "src/refresh/rooms/host/session-refresh-schedule.ts",
         "src/refresh/rooms/host/session-snapshot-cache.ts",
+        "src/shared/profile-storage.ts",
         "tests/lib/gate-result.ts"
       ],
       "dirs": [
@@ -12119,13 +12152,14 @@
         "src/host",
         "src/refresh/kernel",
         "src/refresh/rooms/host",
+        "src/shared",
         "tests/lib"
       ],
       "unattributed": false,
       "buildOutputOnly": false,
       "completionRecord": true,
       "expectedAssertions": 149,
-      "reason": "归属来自：静态 import 说明符 1 条；源码里的路径字面量 13 条"
+      "reason": "归属来自：静态 import 说明符 2 条；源码里的路径字面量 13 条"
     },
     {
       "step": "node tests/verify-operation-catalog.ts",
@@ -12265,6 +12299,35 @@
       "completionRecord": false,
       "expectedAssertions": 0,
       "reason": "归属来自：读文件调用（readFileSync / readFile / path.join(ROOT, ...)） 2 条；载入模块（require / import / pathToFileURL） 1 条；源码里的路径字面量 1 条"
+    },
+    {
+      "step": "node tests/verify-profile-snapshot-location.ts",
+      "file": "tests/verify-profile-snapshot-location.ts",
+      "guards": [
+        "scripts/migrate-snapshot.mts",
+        "scripts/ts-hook.mts",
+        "src/deck/shell/plan-cursor.ts",
+        "src/host/versionControlTaskStore.ts",
+        "src/refresh/rooms/host/git-execution.ts",
+        "src/refresh/rooms/host/notification-store.ts",
+        "src/shared/profile-storage.ts",
+        "src/workspace-snapshot/contract/index.ts",
+        "tests/fixtures/profile-isolation-probe.mts"
+      ],
+      "dirs": [
+        "scripts",
+        "src/deck/shell",
+        "src/host",
+        "src/refresh/rooms/host",
+        "src/shared",
+        "src/workspace-snapshot/contract",
+        "tests/fixtures"
+      ],
+      "unattributed": false,
+      "buildOutputOnly": false,
+      "completionRecord": false,
+      "expectedAssertions": 0,
+      "reason": "归属来自：静态 import 说明符 6 条；源码里的路径字面量 3 条"
     },
     {
       "step": "node tests/verify-progress.ts",
@@ -13173,6 +13236,25 @@
       "completionRecord": false,
       "expectedAssertions": 0,
       "reason": "归属来自：读文件调用（readFileSync / readFile / path.join(ROOT, ...)） 1 条；载入模块（require / import / pathToFileURL） 3 条；源码里的路径字面量 5 条"
+    },
+    {
+      "step": "node tests/verify-task-ownedfs-passthrough.ts",
+      "file": "tests/verify-task-ownedfs-passthrough.ts",
+      "guards": [
+        "scripts/ts-hook.mts",
+        "src/host/versionControlTask.ts",
+        "src/shared/profile-storage.ts"
+      ],
+      "dirs": [
+        "scripts",
+        "src/host",
+        "src/shared"
+      ],
+      "unattributed": false,
+      "buildOutputOnly": false,
+      "completionRecord": false,
+      "expectedAssertions": 0,
+      "reason": "归属来自：静态 import 说明符 2 条；源码里的路径字面量 1 条"
     },
     {
       "step": "node tests/verify-time-config.ts",
@@ -14423,10 +14505,12 @@
       "node tests/verify-golden-receipts.ts",
       "node tests/verify-issue-body-script.ts",
       "node tests/verify-kernel.ts",
+      "node tests/verify-legacy-snapshot-migration.ts",
       "node tests/verify-log-artifacts.ts",
       "node tests/verify-log-client.ts",
       "node tests/verify-notification-events.ts",
       "node tests/verify-parse-leaf.ts",
+      "node tests/verify-profile-snapshot-location.ts",
       "node tests/verify-prompts.ts",
       "node tests/verify-release-contract.ts",
       "node tests/verify-release-gate.ts",
@@ -14436,6 +14520,7 @@
       "node tests/verify-settings-templates.ts",
       "node tests/verify-settings-view.ts",
       "node tests/verify-tabsfold-leaf.ts",
+      "node tests/verify-task-ownedfs-passthrough.ts",
       "node tests/verify-time-config.ts",
       "node tests/verify-typecheck.mts",
       "node tests/verify-ui-feedback.ts",
@@ -14534,7 +14619,8 @@
     ],
     "scripts/real-machine/lib": [
       "node tests/verify-1706-gitlab-project.ts",
-      "node tests/verify-1709-deck-entry.ts"
+      "node tests/verify-1709-deck-entry.ts",
+      "node tests/verify-log-locate-fallback.ts"
     ],
     "src": [
       "node tests/verify-build-artifacts.ts",
@@ -15065,6 +15151,7 @@
       "node tests/verify-947-workspace-file.ts",
       "node tests/verify-957-workspace-writer.ts",
       "node tests/verify-golden-receipts.ts",
+      "node tests/verify-profile-snapshot-location.ts",
       "node tests/verify-time-config.ts"
     ],
     "src/deck/tools": [
@@ -15242,6 +15329,7 @@
       "node tests/verify-notification-center.ts",
       "node tests/verify-notification-events.ts",
       "node tests/verify-parse-leaf.ts",
+      "node tests/verify-profile-snapshot-location.ts",
       "node tests/verify-progress.ts",
       "node tests/verify-prompts.ts",
       "node tests/verify-reply-envelope-parity.ts",
@@ -15252,6 +15340,7 @@
       "node tests/verify-settings-view.ts",
       "node tests/verify-setup-describe.ts",
       "node tests/verify-skill-probe-redcard-and-waiting.ts",
+      "node tests/verify-task-ownedfs-passthrough.ts",
       "node tests/verify-time-config.ts",
       "node tests/verify-ui-description-single-source.ts",
       "node tests/verify-update-migration.ts",
@@ -15606,6 +15695,7 @@
       "node tests/verify-notification-events.ts",
       "node tests/verify-panel-snapshot-merge.ts",
       "node tests/verify-parse-leaf.ts",
+      "node tests/verify-profile-snapshot-location.ts",
       "node tests/verify-prompts.ts",
       "node tests/verify-refresh-adr.ts",
       "node tests/verify-refresh-workspace-key.ts",
@@ -15641,8 +15731,11 @@
       "node tests/verify-host-log-slot-single-source.ts",
       "node tests/verify-naming-e2e.ts",
       "node tests/verify-naming-guardian.ts",
+      "node tests/verify-notification-events.ts",
+      "node tests/verify-profile-snapshot-location.ts",
       "node tests/verify-session-title.ts",
       "node tests/verify-suggest-next-steps.ts",
+      "node tests/verify-task-ownedfs-passthrough.ts",
       "node tests/verify-time-config.ts",
       "node tests/verify-locale-completeness.ts"
     ],
@@ -16248,7 +16341,8 @@
       "node tests/verify-1888-changes-to-store.ts",
       "node tests/verify-1889-write-receipts.ts",
       "node tests/verify-1890-read-channels.ts",
-      "node tests/verify-1923-closed-container.ts"
+      "node tests/verify-1923-closed-container.ts",
+      "node tests/verify-profile-snapshot-location.ts"
     ],
     "src/workspace-snapshot/merge": [
       "node tests/verify-1866-write-receipt.ts",
@@ -16290,6 +16384,7 @@
       "node tests/verify-1932-multi-window.ts",
       "node tests/verify-1933-network-fallback.ts",
       "node tests/verify-1934-rebuild-lock.ts",
+      "node tests/verify-legacy-snapshot-migration.ts",
       "node tests/verify-time-config.ts"
     ],
     "tests": [
@@ -16340,7 +16435,8 @@
       "node tests/verify-md-format-config.ts"
     ],
     "tests/fixtures": [
-      "node tests/verify-error-rule-samples.ts"
+      "node tests/verify-error-rule-samples.ts",
+      "node tests/verify-profile-snapshot-location.ts"
     ],
     "tests/fixtures/1682": [
       "node tests/verify-github-rest-fallback.ts"
@@ -16587,9 +16683,9 @@
   },
   "coverage": {
     "sourceRoot": "src",
-    "fileCount": 985,
+    "fileCount": 987,
     "dirCount": 101,
-    "coveredFileCount": 985,
+    "coveredFileCount": 987,
     "ungatedFileCount": 0,
     "ungatedDirCount": 0,
     "dedicatedDirCount": 80,
@@ -17244,6 +17340,7 @@
       "src/shared/naming-titles.ts",
       "src/shared/naming-tracking.ts",
       "src/shared/op-id.ts",
+      "src/shared/profile-storage.ts",
       "src/shared/session-cwd.ts",
       "src/shared/skill-probe-channels.ts",
       "src/shared/snapshot-row-fields.ts",
@@ -17567,6 +17664,7 @@
       "src/workspace-snapshot/runtime/ingest.ts",
       "src/workspace-snapshot/runtime/lease.ts",
       "src/workspace-snapshot/runtime/log.ts",
+      "src/workspace-snapshot/runtime/migrate-legacy.ts",
       "src/workspace-snapshot/runtime/node-builtins.ts",
       "src/workspace-snapshot/runtime/open-schema.ts",
       "src/workspace-snapshot/runtime/open.ts",

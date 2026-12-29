@@ -35,6 +35,7 @@ import { estimateToolCost, toolCostInputFrom } from '../../refresh/kernel/tool-c
 // 超时住中央 YAML，调时间改 config/timeouts.yaml。
 import { DECK_SANDBOX_TIMEOUT_MS, DECK_STORE_TIMEOUT_MS } from '../../shared/time-config/src/values.js'
 import { withCap } from '../shell/capped-wait.js'
+import { createOwnedRuntimeFileSystem } from '../../shared/profile-storage.js'
 
 export const definition = {
   name: 'deck_map_plan_create',
@@ -114,38 +115,28 @@ type HostFs = {
 type HostBackendCtx = { platform?: { path?: { join: (a: string, c: string) => string }; fs?: HostFs }; fs?: HostFs } | null | undefined
 
 /**
- * 按注入的宿主能力组一份「文件读写 + 目录」给计划游标用：宿主给了 backendCtx 就走它，没给就退回注入袋本身。
- * 路径优先用平台的 path.join（宿主换别的分隔符也跟着走），没有就按 `/` 拼。缺一样能力就回 null，
- * 调用方退到内存游标，并在回执里如实说「这次没有落盘」。
+ * 按注入的宿主能力组一份「文件读写 + 目录」给计划游标用：游标是插件自有运行状态，
+ * 只经 profile 私有直写接口落盘，不经宿主文件服务——宿主写策略通常只放行工作区。
+ * 路径优先用平台的 path.join（宿主换别的分隔符也跟着走），没有就按 `/` 拼。拿不到私有接口
+ * 或目录就回 null，调用方退到内存游标，并在回执里如实说「这次没有落盘」。
  */
-function storeIoFrom(deps: DeckMapPlanCreateDeps, cwd: string | undefined) {
+function storeIoFrom(deps: DeckMapPlanCreateDeps, cwd: string | undefined, backend: string, repoIdentity: string) {
   try {
     // backendCtx 回什么只有装配层知道，这里按 HostBackendCtx 收口（纯类型断言，取到的还是那个值）：
     // 编译器看不穿「可选依赖 + typeof 判过再调」这一段，收一下口才能往下读 platform / fs。
     const b = ((deps && typeof deps.backendCtx === 'function') ? deps.backendCtx() : deps.backendCtx) as HostBackendCtx
-    const platform = (b && b.platform) || null
-    const fs = (b && b.fs) || (platform && platform.fs) || null
-    if (!platform || !fs || typeof fs.resolve !== 'function' || typeof fs.readText !== 'function' || typeof fs.writeText !== 'function') return null
+    const platform: any = (b && b.platform) || null
+    const owned: any = (deps as any).ownedFs || (b as any)?.ownedFs || null
+    const ownedFs = owned && typeof owned.resolvePath === 'function' && typeof owned.readText === 'function' && typeof owned.writeText === 'function' ? owned : createOwnedRuntimeFileSystem()
     // 这几样能力在下面的闭包里还会再读一次：typeof 判过的那道收窄带不进闭包（编译器只对 const 变量保留收窄），
     // 所以按 `!` 收口 —— 纯类型断言，读的还是同一格、同一个 this，真缺的时候照样抛 TypeError。
-    const join = (platform.path && typeof platform.path.join === 'function')
+    const join = (platform && platform.path && typeof platform.path.join === 'function')
       ? function (a: string, c: string) { return platform.path!.join(a, c) }
       : function (a: string, c: string) { return String(a).replace(/\\/g, '/') + '/' + c }
-    const dir = planCursorDir(cwd, join)
-    // 读写前一律先 resolve：宿主那份文件服务是目标形状 —— readText / writeText 收的是 resolve() 的产物
-    // （{ targetKey, displayPath }），给裸路径串会被拒（docs/cache-and-diagnostics.md 第 7.1 节）。
-    // 这条老路（没有注入存储器、由本文件自建 IO）以前直接把路径串递过去，于是写盘每次都被拒、而拒掉是静默的
-    // ——回执照样说 durable:true（#1150 抓到的就是这一格）。
-    // 没有 resolve 就整条不建（2026-10-14 深挖补的一刀）：造不出目标对象，硬写就只能递裸路径串，
-    // 那等于把这个坑原样带回来；退回内存并在回执里如实说 durable:false，才是诚实的。
-    const rs = (fs as HostFs).resolve as (p: string, o?: unknown) => unknown
-    const target = function (p: string) { return Promise.resolve(rs(p)) }
-    return {
-      readText: function (p: string) { return target(p).then(function (t) { return fs.readText!(t) }) },
-      writeText: function (p: string, t: string) { return target(p).then(function (x) { return fs.writeText!(x, t) }) },
-      mkdir: (typeof fs.mkdir === 'function') ? function (p: string) { return fs.mkdir!(p) } : undefined,
-      dir: dir,
-    }
+    const dirRaw = planCursorDir(cwd, join, backend, repoIdentity); if (!dirRaw) return null
+    const dirAbs: string = ownedFs.resolvePath(dirRaw)
+    const usePath = function (p: string): string { const raw = String(p); return ownedFs.resolvePath(raw === dirRaw || raw.startsWith(dirAbs) ? (raw === dirRaw ? dirAbs : raw) : dirAbs + '/' + (raw.split(/[\\/]+/).pop() || raw)) }
+    return { readText: function (p: string) { return ownedFs.readText(usePath(p)) }, writeText: function (p: string, t: string) { return ownedFs.writeText(usePath(p), t) }, mkdir: function (p: string) { return ownedFs.mkdir(usePath(p)) }, dir: dirAbs }
   } catch (e) { return null }
 }
 
@@ -199,7 +190,7 @@ export function createDeckMapPlanCreate(deps?: DeckMapPlanCreateDeps) {
   }))
   // 两处游标存储器都写明状态类型：plan-cursor.ts 把「游标里装什么」做成类型参数，
   // 这里装的就是本文件那份 PlanState（纯类型实参，产物一个字节都不变）。
-  const fallbackStore = createMemoryPlanStore<PlanState>()
+  const fallbackStores = new Map<string, PlanStoreLike>()
   const nowFn = (typeof d.now === 'function') ? d.now : Date.now
 
   /** 工具入口：exec 是宿主给的执行上下文（只读它的 signal 取消信号），args 是 AI 传的参数；回执由壳层包成最终回执。 */
@@ -281,19 +272,20 @@ export function createDeckMapPlanCreate(deps?: DeckMapPlanCreateDeps) {
     let store: PlanStoreLike | null = null
     try {
       const injected = (typeof d.planStore === 'function')
-        ? (d.planStore as (info: { cwd: string | undefined; workspaceKey: unknown }) => unknown)({ cwd: s.cwd, workspaceKey: s.workspaceKey })
+        ? (d.planStore as (info: { cwd: string | undefined; workspaceKey: unknown; backend: string; repoIdentity: string }) => unknown)({ cwd: s.cwd, workspaceKey: s.workspaceKey, backend: repo.backend, repoIdentity: JSON.stringify([repo.refId, repo.url]) })
         : d.planStore
       store = (injected && typeof (injected as PlanStoreLike).load === 'function') ? (injected as PlanStoreLike) : null
     } catch (eInjected) { store = null }
     if (!store) {
-      const built = storeIoFrom(d, s.cwd)
-      store = built ? createFilePlanStore<PlanState>({ io: built, dir: built.dir, workspaceKey: s.workspaceKey, now: nowFn }) : fallbackStore
+      const built = storeIoFrom(d, s.cwd, repo.backend, JSON.stringify([repo.refId, repo.url])); const fallbackKey = JSON.stringify([s.workspaceKey, repo.backend, repo.refId, repo.url]); if (!fallbackStores.has(fallbackKey)) fallbackStores.set(fallbackKey, createMemoryPlanStore<PlanState>())
+      store = built ? createFilePlanStore<PlanState>({ io: built, dir: built.dir, workspaceKey: s.workspaceKey, now: nowFn }) : fallbackStores.get(fallbackKey)!
     }
     // 游标读写加竞速：挂住的文件服务不能卡住整笔建图。读超时按空游标继续——去重权威
     // 从来不是游标，而是幂等锚预检与建票幂等键，只多花几次列表读数，不多出票；写超时吞掉。
     const rawStore = store
     store = {
-      durable: rawStore.durable,
+      // durable 现读底层那一份：探测未完成或写入失败降级时如实为假，不拿建存储器那一刻的快照冒充已落盘。
+      get durable(): boolean { return rawStore.durable === true },
       load: function (id: string) {
         return withCap(rawStore.load(id), DECK_STORE_TIMEOUT_MS).then(function (r) { return (r && r.ok === true) ? r.value : null })
       },
@@ -321,6 +313,9 @@ export function createDeckMapPlanCreate(deps?: DeckMapPlanCreateDeps) {
       const items = [], notes = []
       if (scope.effortId) notes.push(mdScopeNote(scope.scene, scope.effortId))
       if (usingAutoPlanId) notes.push('这次没传 planId，用了自动计划标识（' + planId.slice(0, 80) + '）：重试时必须显式传回这个 planId，否则会被当成新计划建重复票；想建第二张内容相同的计划时，必须显式传一个不同的 planId，否则会被当成重试而复用旧票。')
+      // 回执判定前先等一次盘读走完：探针/首写还没定时 durable 是假的，用那一格写回执会误报没落盘
+      //（游标其实在首写之后就已落盘）。上面那次 load 已等探针落定，这里只读现成的 durable 结论。
+      void prev
       const storeDurable = store.durable !== false
       if (!storeDurable) notes.push('这次的中间态只记在本进程的内存里（没有注入落盘的存储器）：进程重启后重跑同一个 planId 会重新建票。')
       let stoppedEarly = false

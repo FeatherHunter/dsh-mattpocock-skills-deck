@@ -28,7 +28,7 @@ export function createNotifications(deps?: any): any {
         if (typeof d.loadStore !== 'function') throw new Error('notifications: 缺少 loadStore 装配钩子')
         const mod = await d.loadStore()
         return mod.createNotificationStore({
-          fs: d.fs,
+          ownedFs: d.ownedFs,
           getPlatform: d.getPlatform,
           getCacheDir: d.getCacheDir,
           getRepoKey: d.getRepoKey,

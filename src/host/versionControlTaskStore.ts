@@ -33,7 +33,8 @@ function validRecord(rec: any): boolean {
 }
 
 /**
- * 建一个任务库。deps.fs 是宿主文件服务（resolve/readText/writeText/mkdir/exists），
+ * 建一个任务库。deps.fs 是插件私有运行缓存的文件口（exists/readText/writeText/mkdir），
+ * 由接线处注入 profile 直写接口；任务记录不经宿主文件服务写工作区。
  * dir 是缓存目录的绝对路径，fileKey 是仓库指纹（同一仓库的任务放在同一个文件里）。
  */
 export function createTaskStore(deps: any): any {
@@ -42,7 +43,8 @@ export function createTaskStore(deps: any): any {
   const fileKey: string = String(deps.fileKey || 'root').replace(/[^A-Za-z0-9._-]/g, '') || 'root'
   const limit: number = Number.isInteger(deps.limit) && deps.limit > 0 ? deps.limit : DEFAULT_LIMIT
   const now: any = typeof deps.now === 'function' ? deps.now : () => Date.now()
-  const filePath: string = path.join(dir, FILE_PREFIX + fileKey + FILE_SUFFIX)
+  // 空目录不能交给 path.join：那会变成相对于进程目录的文件名。
+  const filePath: string = typeof dir === 'string' && path.isAbsolute(dir) ? path.join(dir, FILE_PREFIX + fileKey + FILE_SUFFIX) : ''
   let records: any[] = []
   let loaded: boolean = false
   let loading: Promise<void> | null = null
@@ -52,7 +54,7 @@ export function createTaskStore(deps: any): any {
     if (loading) return loading
     loading = (async (): Promise<void> => {
       try {
-        if (await fs.exists(filePath)) {
+        if (filePath && await fs.exists(filePath)) {
           const text: any = await fs.readText(filePath)
           const parsed: any = JSON.parse(String(text || '{}'))
           const tasks: any[] = parsed && Array.isArray(parsed.tasks) ? parsed.tasks : []
@@ -69,6 +71,7 @@ export function createTaskStore(deps: any): any {
 
   async function save(): Promise<boolean> {
     await ensureLoaded()
+    if (!filePath) return false
     try {
       await fs.mkdir(dir)
       const text: string = JSON.stringify({ version: 1, savedAt: now(), tasks: records })

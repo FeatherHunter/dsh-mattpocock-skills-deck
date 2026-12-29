@@ -1927,10 +1927,10 @@ const devCode: string = devCodeRaw
     throw new Error(`[build] 发布清单校验失败：${((e as Error) && (e as Error).message || e)}`)
   }
   // #875 薄接线：旧派生目录已删，不再随包复制 updatePkg（能力只走已安装的更新包）。
-  // 分发 scripts/：消费者工作区调用的两条脚本随包发布（#588 总指挥裁定：只收两条消费者脚本，
+  // 分发 scripts/：消费者脚本与明确要求离线执行的快照迁移脚本随包发布，
   // 构建/调试脚本（build.mts、ui-*、wizard-*、generate-*、matrix-*、sync-* 等）不许进发布包；
   // 清单写死在这里并注释原因，不另维护第二份——门禁从这份清单机械求值发布包脚本集合）。
-  const SHIPPED_SCRIPTS: string[] = ['fix-issue-body.mts', 'wire-subissues.mts']
+  const SHIPPED_SCRIPTS: string[] = ['fix-issue-body.mts', 'wire-subissues.mts', 'migrate-snapshot.mts']
   const pkgScripts: string = resolve(ROOT, 'package/scripts')
   try { rmSync(pkgScripts, { recursive: true, force: true }) } catch {}
   mkdirSync(pkgScripts, { recursive: true })

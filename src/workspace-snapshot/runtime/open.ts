@@ -87,14 +87,14 @@ const KIND_UNKNOWN_REASONS = new Set(['probe-failed', 'statfs-failed', 'no-exist
 /**
  * 打开工作区快照库。返回的 handle 是同步 API（理由见 contract/types.ts 的注释）。
  *
- * options.dbPath 存在时按调用方给的路径（测试注入）；否则按规格落到工作区根下的缓存目录。
+ * options.dbPath 存在时按调用方给的路径（测试注入）；否则落在当前 profile 的私有目录。
  * 传入的 workspaceRoot 会先按 workspace.yaml 规则归一到根，身份校验与默认路径都用归一后的根。
  */
 export function openWorkspaceSnapshot(
   options: OpenWorkspaceSnapshotOptions,
 ): OpenWorkspaceSnapshotResult {
   if (!options || typeof options !== 'object') throw new Error('openWorkspaceSnapshot 需要 options')
-  if (typeof options.workspaceRoot !== 'string' || options.workspaceRoot.length === 0) {
+  if (typeof options.workspaceRoot !== 'string' || options.workspaceRoot.trim().length === 0) {
     throw new Error('openWorkspaceSnapshot 缺少 workspaceRoot')
   }
   if (!SNAPSHOT_BACKENDS.has(options.backend)) {
@@ -108,7 +108,7 @@ export function openWorkspaceSnapshot(
   const root = resolveSnapshotWorkspaceRoot(options.workspaceRoot)
   const dbPath = options.dbPath
     ? resolve(options.dbPath)
-    : defaultSnapshotDbPath(root, options.backend)
+    : defaultSnapshotDbPath(root, options.backend, options.repoIdentity)
   const identity: SnapshotIdentity = {
     backend: options.backend,
     repoIdentity: options.repoIdentity,

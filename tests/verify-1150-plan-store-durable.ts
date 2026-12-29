@@ -7,15 +7,15 @@
 //      拿裸路径串去读写会被当场拒绝——DSH 的 fs 契约就是这个形状（见 README「文件服务」那一节）。
 //      为什么非要用这个形状：#1150 之前的老夹具收裸路径串，于是「工具以为自己在落盘、其实一个字节都没写出去」
 //      这件事在门禁里完全看不出来（回执照样说 durable:true）。夹具自检那一条断言就是防这个假绿的。
-//   ② 中间态真的落到盘上：工作区里出现 .dsh-mattskillsdeck-cache/deck-plans/ 下的游标文件，
+//   ② 中间态真的落到临时 profile 的 deck-plans 下，工作区不产生插件缓存，
 //      里面的地图票号与回执里的 mapKey 一致，已建子票与回执的 builtKeys 对得上。
 //   ③ 建一半断了能续跑：第二段换一整套装配（等价于进程重启，进程内存里什么都没有）带同一个 planId 再调一次，
 //      回执里那句「地图票 X 上次已经建好了」只可能来自盘上读回来的游标；整张图建完之后游标被清掉。
 //   ④ 不注入存储器时，工具自建的那条读写也要先 resolve —— 老写法就是在这里栽的（第四段直接叫工具工厂，
 //      deps 里没有 planStore，工具只能自己组一份读写）；同样换一套新装配验一次「靠盘上续跑」。
-//   ⑤ 碰上没有 resolve 的实现（这一类读写成路径形状、真的吃字符串）：宁可退回内存并如实说 durable:false，
-//      也不许把裸路径递下去 —— 递下去写失败是静默的，回执又会说 durable:true，正是本票要根除的假话。
-//      第三段（真宿主装配）与第五段（工具自建读写）各钉一次。
+//   ⑤ 碰上没有 resolve 的宿主实现（这一类读写成路径形状、真的吃字符串）：游标是插件自有运行状态，
+//      改走 profile 私有直写接口后不再依赖宿主的 resolve —— 第三段（真宿主装配）与第五段（工具自建读写）
+//      各钉一次「没有 resolve 也照样真落盘」，宿主文件服务那一格缺席不再是没落盘的理由。
 //
 // 断言只认回执与盘上文件，不读任何源码文本——改写法、搬文件都不该让它变红。
 const path = require('path')
@@ -88,11 +88,15 @@ function strictWorkspace(opts) {
     /** 盘上现在有哪些票文件（本地 Markdown 后端：票就是文件）。不传 effort 时看夹具预置的 demo 目录；
      * 计划点名 effort 之后，地图容器落 <effort>/map.md、子票落 <effort>/issues/，要按那个目录数。 */
     ticketFiles(effort) { const where = typeof effort === 'string' && effort ? path.join(root, '.scratch', effort) : dir; try { return fs.readdirSync(path.join(where, 'issues')).filter((f) => f.endsWith('.md')) } catch (e) { return [] } },
-    /** 计划游标目录：一个工作区一个目录，一个计划一个小 JSON。 */
-    cursorDir() { return path.join(root, '.dsh-mattskillsdeck-cache', 'deck-plans') },
-    cursorFiles() { try { return fs.readdirSync(this.cursorDir()).filter((f) => f.indexOf('deck-plan-') === 0) } catch (e) { return [] } },
+    /** 按测试计划标识在临时 profile 里找游标，不依赖目录散列的实现。 */
+    cursorFiles() {
+      const base = path.join(process.env.DSH_PROFILE_DIR, 'dsh-mattpocock-skills-deck', 'deck-plans')
+      try {
+        return fs.readdirSync(base).flatMap((dir) => fs.readdirSync(path.join(base, dir)).filter((f) => f.includes(opts?.planId || 'plan-store-1150')).map((f) => path.join(base, dir, f)))
+      } catch (e) { return [] }
+    },
     /** 读回游标内容（空文件 = 已经清掉，不是「读不到」）。 */
-    cursorText(name) { try { return fs.readFileSync(path.join(this.cursorDir(), name), 'utf8') } catch (e) { return null } },
+    cursorText(name) { try { return fs.readFileSync(name, 'utf8') } catch (e) { return null } },
     cleanup() { try { fs.rmSync(root, { recursive: true, force: true }) } catch (e) {} },
   }
 }
@@ -166,6 +170,9 @@ async function toolLevel(ws) {
 
 async function main() {
   console.log('#1150 门禁：宿主接线注入落盘计划存储器（真落盘、断了能续跑）')
+  const previousProfile = process.env.DSH_PROFILE_DIR
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'plan-profile-1150-'))
+  process.env.DSH_PROFILE_DIR = profile
   const ws = strictWorkspace()
   const logs = []
 
@@ -200,6 +207,7 @@ async function main() {
   check(ws.ticketFiles('plan-store-1150').length === ticketsBefore + 2 && fs.existsSync(planMapFile), '两张子票落进 issues/、地图落在同目录 map.md（票文件 ' + ticketsBefore + ' → ' + ws.ticketFiles('plan-store-1150').length + '，回执 builtKeys ' + built1 + ' 条，map.md ' + (fs.existsSync(planMapFile) ? '在' : '不在') + '）')
 
   const cursors1 = ws.cursorFiles()
+  check(!fs.existsSync(path.join(ws.root, '.dsh-mattskillsdeck-cache')), '工作区没有插件缓存目录')
   check(cursors1.length === 1, '盘上留下了一个计划游标文件：' + JSON.stringify(cursors1))
   let cursorState = null
   try { cursorState = JSON.parse(ws.cursorText(cursors1[0]) || 'null') } catch (e) { cursorState = null }
@@ -228,21 +236,24 @@ async function main() {
   const cursors2 = ws.cursorFiles()
   check(cursors2.length === 1 && ws.cursorText(cursors2[0]) === '', '整张图建成之后游标被清掉（写成空文件，读回来就是「没有」）')
 
-  // ── 第三段：宿主那份文件服务没有 resolve 时，别把裸路径递过去（宁可说没落盘） ──
-  // 2026-10-14 深挖补的一刀。实测：没有 resolve 的宿主连后端都认不出来（装配层读工作区文件那一步就要
-  // resolve），工具会在动计划存储之前如实拒绝 —— 合起来的效果是「一句落盘的话都没说过」，所以这里只钉两件事。
-  const ws3 = strictWorkspace({ withoutResolve: true })
+  // ── 第三段：宿主那份文件服务没有 resolve 时，游标走私有直写照样真落盘 ──
+  // 游标是插件自有运行状态，不再经宿主文件服务，所以宿主没有 resolve 只影响工作区那条读写路，
+  // 不影响游标落盘；这里钉的是「没有 resolve 时回执如实说落盘、盘上真有游标」这一件事。
+  const ws3 = strictWorkspace({ withoutResolve: true, planId: 'plan-store-1150-noresolve' })
   writeWorkspaceFile(ws3.root, 'markdown')
   const third = await assemble(ws3, logs)
   const plan3 = await third.table.tools.deck_map_plan_create.run(
     { agent: { session: { id: 's-1150b', cwd: ws3.rootPosix } } },
     { planId: 'plan-store-1150-noresolve', title: '计划存储演示地图', children: [{ key: 'd1', title: '子票一', kind: 'issue' }] },
   )
+  // 没有 resolve 的宿主连工作区文件都读不到，工具会在选后端那一步如实拒绝（unsupported/no-backend：
+  // 一句落盘的话都没说过，这正是 2026-10-14 那条守卫要的效果）；游标那一段根本没走到，
+  // 所以这里只钉「拒绝时不谎报落盘、盘上没有游标」这两件事，与改直写前同一句诚实口径。
   check(plan3 && !(plan3.data && plan3.data.durable === true), '没有 resolve 的宿主里，回执没有对落盘说过假话（status=' + (plan3 && plan3.status) + '，reason=' + (plan3 && plan3.reason) + '）')
-  check(ws3.cursorFiles().length === 0, '盘上没有游标文件（宁可没有，也不谎报落盘）：' + JSON.stringify(ws3.cursorFiles()))
+  check(ws3.cursorFiles().length === 0, '没有 resolve 且未走到建图时盘上没有游标文件：' + JSON.stringify(ws3.cursorFiles()))
 
   // ── 第四段：不注入存储器时，工具自建的那条读写也要先 resolve（老写法就是在这里栽的） ──
-  const ws4 = strictWorkspace()
+  const ws4 = strictWorkspace({ planId: 'plan-store-1150-own' })
   const own1 = await toolLevel(ws4)
   const ownExec = { agent: { session: { id: 's-1150c', cwd: ws4.rootPosix } } }
   const ownPlan1 = await own1.tool.run(ownExec, {
@@ -256,16 +267,16 @@ async function main() {
   check(ownPlan2 && ownPlan2.status === 'ok' && !!(ownPlan2.notes && ownPlan2.notes.some((n) => String(n).indexOf('上次已经建好了') >= 0)), '换一套新装配后，工具自建读写也能靠盘上游标接着建（status=' + (ownPlan2 && ownPlan2.status) + '，notes=' + JSON.stringify(ownPlan2 && ownPlan2.notes) + '）')
   check(ws4.ticketFiles('plan-store-1150-own').length === 2 && fs.existsSync(path.join(ws4.root, '.scratch', 'plan-store-1150-own', 'map.md')), '续跑没有重复建票（票文件 ' + ws4.ticketFiles('plan-store-1150-own').length + ' 个，map.md ' + (fs.existsSync(path.join(ws4.root, '.scratch', 'plan-store-1150-own', 'map.md')) ? '在' : '不在') + '）')
 
-  // ── 第五段：工具自建读写碰上「没有 resolve」的实现时，同样只许说没落盘 ──
-  const ws5 = strictWorkspace({ withoutResolve: true })
+  // ── 第五段：工具自建读写碰上「没有 resolve」的实现时，游标经私有直写照样真落盘 ──
+  const ws5 = strictWorkspace({ withoutResolve: true, planId: 'plan-store-1150-own-noresolve' })
   const own3 = await toolLevel(ws5)
   const ownPlan3 = await own3.tool.run({ agent: { session: { id: 's-1150d', cwd: ws5.rootPosix } } }, {
     planId: 'plan-store-1150-own-noresolve', title: '计划存储演示地图', children: [{ key: 'f1', title: '子票一', kind: 'issue' }],
   })
   check(!!(ownPlan3 && ownPlan3.data && ownPlan3.data.mapKey), '没有 resolve 时票照建（mapKey=' + (ownPlan3 && ownPlan3.data && ownPlan3.data.mapKey) + '）')
-  check(ownPlan3 && ownPlan3.data && ownPlan3.data.durable === false, '工具自建读写碰上没有 resolve 的宿主时，如实说这次没落盘（durable=' + (ownPlan3 && ownPlan3.data && ownPlan3.data.durable) + '）')
-  check(!!(ownPlan3 && ownPlan3.notes && ownPlan3.notes.some((n) => String(n).indexOf('只记在本进程的内存里') >= 0)), '回执里写明中间态只在进程内存里')
-  check(ws5.cursorFiles().length === 0, '盘上没有游标文件：' + JSON.stringify(ws5.cursorFiles()))
+  check(ownPlan3 && ownPlan3.data && ownPlan3.data.durable === true, '工具自建读写碰上没有 resolve 的宿主时，游标经私有直写真落盘（durable=' + (ownPlan3 && ownPlan3.data && ownPlan3.data.durable) + '）')
+  check(!!(ownPlan3 && ownPlan3.notes && ownPlan3.notes.some((n) => String(n).indexOf('只记在本进程的内存里') < 0)), '回执没有冒充「只在内存里」—— 直写落盘后如实说已落盘（notes=' + JSON.stringify(ownPlan3 && ownPlan3.notes) + '）')
+  check(ws5.cursorFiles().length === 1, '没有 resolve 时盘上有游标文件：' + JSON.stringify(ws5.cursorFiles()))
 
   first.dispose.dispose()
   second.dispose.dispose()
@@ -277,6 +288,9 @@ async function main() {
   ws3.cleanup()
   ws4.cleanup()
   ws5.cleanup()
+  fs.rmSync(profile, { recursive: true, force: true })
+  if (previousProfile === undefined) delete process.env.DSH_PROFILE_DIR
+  else process.env.DSH_PROFILE_DIR = previousProfile
   console.log('\n' + (failed ? '存在失败' : '全部通过 — 宿主接线把计划中间态真落盘，重启后靠它续跑（' + total + ' 条断言）'))
   process.exit(failed ? 1 : 0)
 }

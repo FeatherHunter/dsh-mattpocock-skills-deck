@@ -26,6 +26,7 @@ import { printGateResult } from './lib/gate-result.ts'
 import * as library from '../src/refresh/rooms/host/snapshot-library.ts'
 import { issueWritesOf } from '../src/refresh/rooms/host/snapshot-library-adapter.ts'
 import { LOG_EVENT_LIST } from '../src/shared/log-event-list.ts'
+import { defaultSnapshotDbPath } from '../src/workspace-snapshot/runtime/paths.ts'
 
 const GATE = 'verify-1869-snapshot-log'
 const ROOT_KEY = 'verify-1869-root'
@@ -170,7 +171,7 @@ async function main(): Promise<void> {
 
     // ── C. 库被写坏：重建 + 告警 ─────────────────────────────────────────────────
     library.closeSnapshotLibraries()
-    const dbPath = path.join(root, '.dsh-mattskillsdeck-cache', 'snapshot', 'github.sqlite')
+    const dbPath = defaultSnapshotDbPath(root, 'github', ROOT_KEY)
     writeFileSync(dbPath, 'not a sqlite file at all', 'utf8')
     sink.reset()
     const afterCorrupt = await library.recordIssueRows({ workspaceRoot: root, backend: 'github', repoIdentity: ROOT_KEY, rows: [issueOf('3', '重建之后写的票')] })

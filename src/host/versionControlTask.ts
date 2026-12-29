@@ -37,33 +37,28 @@ const TASK_FILE_KEY = 'tasks'
 const TASK_KEEP = 20
 
 /**
- * 任务库要的 fs 形状：读写前先 resolve 出 fs 服务的 target 对象（直接传路径字符串会被拒绝），
- * 四个方法都对不存在与不可读做兜底——任务记录坏了最多丢一条，不许让面板打不开。
+ * 任务库要的 fs 形状：任务记录是插件自有运行状态，只经 profile 私有直写接口读写，
+ * 不经宿主文件服务——宿主写策略只放行工作区，profile 目录通常不在其中。
+ * 接口缺席时四格都按「不存在 / 空」兜底，任务库照内存形态工作，不让面板打不开。
  */
 function makeFsFace(face: any): any {
-  async function targetOf(p: string): Promise<any> {
-    if (face && typeof face.resolve === 'function') return await face.resolve(p)
-    return p
-  }
+  const owned = face && typeof face.readText === 'function' && typeof face.writeText === 'function' && typeof face.exists === 'function' && typeof face.mkdir === 'function' ? face : null
   return {
     async exists(p: string): Promise<boolean> {
-      try { return !!(await face.exists(await targetOf(p))) } catch (e) {
-        try { return !!(await face.exists(p)) } catch (e2) { return false }
-      }
+      if (!owned) return false
+      try { return !!(await owned.exists(p)) } catch (e) { return false }
     },
     async readText(p: string): Promise<string> {
-      const target = await targetOf(p)
-      return String((await face.readText(target)) || '')
+      if (!owned) return ''
+      return String((await owned.readText(p)) || '')
     },
     async writeText(p: string, text: string): Promise<void> {
-      const target = await targetOf(p)
-      await face.writeText(target, text)
+      if (!owned) throw new Error('缺少插件私有运行缓存文件接口')
+      await owned.writeText(p, text)
     },
     async mkdir(p: string): Promise<void> {
-      if (!face || typeof face.mkdir !== 'function') return
-      try { await face.mkdir(await targetOf(p), { recursive: true }) } catch (e) {
-        try { await face.mkdir(p) } catch (e2) { /* 已存在或不可建，写文件时会再报一次并被任务库兜住 */ }
-      }
+      if (!owned) return
+      try { await owned.mkdir(p) } catch (e) { /* 已存在或不可建时写文件那一格会再报一次 */ }
     },
   }
 }
@@ -240,6 +235,7 @@ export function createTaskPhones(deps: any): any {
   const now: any = typeof d.now === 'function' ? d.now : Date.now
   const channel: any = createTaskChannel({
     fs: d.fs,
+    ownedFs: d.ownedFs,
     getCacheDir: d.getCacheDir,
     timer: d.timer,
     now: now,
@@ -265,7 +261,11 @@ export function createTaskChannel(deps: any): any {
     if (!runnerP) {
       runnerP = (async function (): Promise<any> {
         const dir = await cacheDirOf(d)
-        const store = createTaskStore({ fs: makeFsFace(d.fs), dir: dir, fileKey: TASK_FILE_KEY, now: d.now, limit: TASK_KEEP })
+        if (!d.ownedFs || !(typeof d.ownedFs.writeText === 'function' && typeof d.ownedFs.readText === 'function' && typeof d.ownedFs.exists === 'function' && typeof d.ownedFs.mkdir === 'function')) {
+          // 没有可用的私有直写接口：不回落宿主文件服务形状（那必然写不进 profile），任务库走内存并留一行告警，如实说没落盘。
+          try { if (typeof d.fire === 'function') d.fire('warn', 'host.call.fail', { method: 'wf.gitTaskStart', kind: 'git-task-start', errorHash: 'owned-fs-missing' }) } catch (eFire) {}
+        }
+        const store = createTaskStore({ fs: makeFsFace(d.ownedFs || null), dir: dir, fileKey: TASK_FILE_KEY, now: d.now, limit: TASK_KEEP })
         const r = createTaskRunner({
           store: store,
           launch: d.launch,

@@ -12,13 +12,15 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { ensureDir, parseArgs, printJson, runCli } from '../lib/util.mts'
-import { findLogFile, queryLogEvents, readLogEvents, summarizeLogEvents, type LogQuery } from '../lib/logs.mts'
+import { findLogFiles, queryLogEvents, readLogEventsMerged, summarizeLogEvents, type LogQuery } from '../lib/logs.mts'
 
 runCli(async () => {
   const args = parseArgs(process.argv.slice(2))
   const target = args.require('log', '启动目录、instance.json、日志目录或日志文件')
-  const file = findLogFile(target, { date: args.get('date') })
-  const read = readLogEvents(file)
+  // 同一天新旧两处都有时两份都读并按时间合并，旧记录不丢；只有一份时就是普通单文件读取。
+  const files = findLogFiles(target, { date: args.get('date') })
+  const file = files[0]
+  const read = readLogEventsMerged(files)
   const fields: Record<string, string | number | boolean> = {}
   for (const pair of args.getAll('field')) {
     const eq = pair.indexOf('=')
@@ -49,10 +51,11 @@ runCli(async () => {
   }
   const result = {
     file,
+    files,
     matchCount: matches.length,
     badLines: read.badLines,
     summary: summarizeLogEvents(read.events),
-    matches: matches.slice(-tail).map((entry) => ({ line: entry.line, ts: entry.ts, level: entry.level, event: entry.event, json: entry.json })),
+    matches: matches.slice(-tail).map((entry) => ({ line: entry.line, ts: entry.ts, level: entry.level, event: entry.event, json: entry.json, file: entry.file || file })),
     assertions,
     ok: assertions.every((entry) => entry.ok),
   }

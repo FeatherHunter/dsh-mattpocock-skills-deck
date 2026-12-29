@@ -48,7 +48,7 @@ const NAMING_INDEX_MAX_PAGES = 50, NAMING_INDEX_PAGE_LIMIT = 50
 // 为什么不断言它一定存在：调用方从未传入它，它今天就是缺席的，类型必须照实写成「可能有」。
 declare const getTitle: any;
 export function createNamingGuardian(deps?: any): any {
-  const { fs, timer, DEFAULT_CWD, getCacheDir, getPlatform, getRepoKey, openSession, logCtx, getFirstText, getTitleFact } = deps
+  const { timer, DEFAULT_CWD, getCacheDir, getPlatform, getRepoKey, openSession, logCtx, getFirstText, getTitleFact } = deps
   let _namingCore: any = null
   let _namingCoreInit: any = null
   async function getNamingCore() {
@@ -60,7 +60,9 @@ export function createNamingGuardian(deps?: any): any {
     }
     return _namingCoreInit
   }
-  const NAMING_STATE_FILE = 'naming-guardian.json'   // 落盘 .dsh-mattskillsdeck-cache 目录下
+  const NAMING_STATE_FILE = 'naming-guardian.json'   // 落盘当前 profile 的 runtime 目录下
+  // 命名台账是插件自有运行状态：只经 profile 私有直写接口落盘，不经宿主文件服务（宿主写策略只放行工作区）；接口缺席时本轮不读写，不猜路径。
+  function ownedFsOf(): any { try { const owned = deps && deps.ownedFs; if (owned && typeof owned.readText === 'function' && typeof owned.writeText === 'function' && typeof owned.resolvePath === 'function') return owned } catch (eOwn) {} return null }
   // #709：唯一 10 分钟兜底间隔。事件跳由事件带起、本身不排队，兜底跳靠这个间隔限频
   // （每跳最多只扫一个仓库，游标轮转），让「一直没有事件」的仓库也不会永远不被结算。
   // 值住 config/intervals.yaml 的 namingFallbackIntervalMs 键，直接引用上面的中央常量，调时间改 YAML。
@@ -72,11 +74,10 @@ export function createNamingGuardian(deps?: any): any {
     if (_namingState) return _namingState
     _namingState = namingDefaultState()
     try {
-      if (fs !== undefined && typeof fs.readText === 'function' && typeof fs.resolve === 'function') {
+      const owned = ownedFsOf()
+      if (owned) {
         const dir = await getCacheDir()
-        if (dir) {
-          const platform2 = await getPlatform(); const t = await platform2.fs.resolve(platform2.path.join(dir, NAMING_STATE_FILE))
-          const txt = await fs.readText(t)
+        if (dir) { const platform2 = await getPlatform(); const t = owned.resolvePath(platform2.path.join(dir, NAMING_STATE_FILE)); const txt = await owned.readText(t)
           if (txt) { const j = JSON.parse(txt)
                         if (j && j.version === 1 && j.sessions && typeof j.sessions === 'object') { _namingState = j; if (!_namingState.sessions) _namingState.sessions = {}; if (!_namingState.indexes || typeof _namingState.indexes !== 'object') _namingState.indexes = {} }
           }
@@ -88,10 +89,9 @@ export function createNamingGuardian(deps?: any): any {
   async function persistNamingState() {
     _namingStateDirty = false
     try {
-      if (fs === undefined || typeof fs.writeText !== 'function' || typeof fs.resolve !== 'function') return
+      const owned = ownedFsOf(); if (!owned) return
       const dir = await getCacheDir(); if (!dir) return
-      const platform2 = await getPlatform(); const t = await platform2.fs.resolve(platform2.path.join(dir, NAMING_STATE_FILE))
-      await fs.writeText(t, JSON.stringify(_namingState || namingDefaultState()))
+      const platform2 = await getPlatform(); const t = owned.resolvePath(platform2.path.join(dir, NAMING_STATE_FILE)); await owned.writeText(t, JSON.stringify(_namingState || namingDefaultState()))
     } catch (ePersist) { /* 写失败不影响主流程，下轮 tick 重试 */ }
   }
   // 落盘合并：标脏只排一次合并窗。落盘是整份覆写（JSON.stringify 全量），而一次索引扫描里可能连着

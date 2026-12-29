@@ -25,6 +25,7 @@ import { printGateResult } from './lib/gate-result.ts'
 import { createSessionRefresh } from '../src/refresh/rooms/host/session-refresh-schedule.ts'
 import { recordIssueRows, readSnapshotReplay, closeSnapshotLibraries } from '../src/refresh/rooms/host/snapshot-library.ts'
 import { createSnapshotEnvelope } from '../src/host/snapshotEnvelope.ts'
+import { defaultSnapshotDbPath } from '../src/workspace-snapshot/runtime/paths.ts'
 import type { Issue, RepositoryRef } from '../src/tracker/contract/entities.ts'
 
 const GATE = 'verify-1869-refresh-write'
@@ -129,10 +130,7 @@ async function replayOf(cwd: string): Promise<any> {
 
 /** 找到临时工作区里的快照库文件，供「把租约借给别人」这一步直接改 meta 行。 */
 function dbPathOf(root: string): string {
-  const dir = path.join(root, '.dsh-mattskillsdeck-cache', 'snapshot')
-  const hit = readdirSync(dir).filter((n) => n.endsWith('.sqlite'))[0]
-  if (!hit) throw new Error('快照库文件不在：' + dir)
-  return path.join(dir, hit)
+  return defaultSnapshotDbPath(root, 'github', REF.refId)
 }
 
 async function main(): Promise<void> {
