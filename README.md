@@ -205,6 +205,8 @@ DSH侧边栏-总览任务面板全貌。通过插件内置SKILLS的任务拆分�
 | [@ACGNnsj](https://github.com/ACGNnsj) | 🌹🌹🌹 | [#1498](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/1498) [#1809](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/1809) [#1771](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/pull/1771) |
 | [@anupamme](https://github.com/anupamme) | 🌹🌹🌹 | [#727](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/pull/727) [#728](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/pull/728) [#1156](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/pull/1156) |
 | [@9agj](https://github.com/9agj) | 🌹🌹🌹 | [#992](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/992) [#993](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/993) [#994](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/994) |
+| [@buqiyong](https://github.com/buqiyong) | 🌹🌹 | [#1995](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/1995) [#1997](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/1997) |
+| [@Bianim](https://github.com/Bianim) | 🌹🌹 | [#1994](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/pull/1994) [#1996](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/pull/1996) |
 | [@billcshi](https://github.com/billcshi) | 🌹🌹 | [#1992](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/1992) [#1993](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/pull/1993) |
 | [@Mu-1221](https://github.com/Mu-1221) | 🌹🌹 | [#1983](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/1983) [#1984](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/1984) |
 | [@mk3962](https://github.com/mk3962) | 🌹🌹 | [#1981](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/1981) [#1982](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/1982) |
@@ -221,7 +223,6 @@ DSH侧边栏-总览任务面板全貌。通过插件内置SKILLS的任务拆分�
 | [@tafcear](https://github.com/tafcear) | 🌹🌹 | [#422](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/422) [#432](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/432) |
 | [@xiSage](https://github.com/xiSage) | 🌹🌹 | [#435](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/435) [#436](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/discussions/436) |
 | [@angenet](https://github.com/angenet) | 🌹🌹 | [#262](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/262) [#295](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/295) |
-| [@Bianim](https://github.com/Bianim) | 🌹 | [#1994](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/pull/1994) |
 | [@Lohehong](https://github.com/Lohehong) | 🌹 | [#1991](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/discussions/1991) |
 | [@reflux-mow](https://github.com/reflux-mow) | 🌹 | [#1990](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/1990) |
 | [@lone-blank](https://github.com/lone-blank) | 🌹 | [#1989](https://github.com/FeatherHunter/dsh-mattpocock-skills-deck/issues/1989) |
