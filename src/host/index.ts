@@ -21,7 +21,7 @@ export default {
     // 启动门（2026-09-26）：subprocess/timer 晚到时不再静默跳过——旧代码直接 return， wiring 与工具注册 hook 从没跑起来，deck 工具永不注册还查无对证。 先试一次；不齐就挂到框架依赖门上等人齐（官方 ctx.inject 写法，见 dsh-tool-pwsh）； 30 秒还没齐落一条 warn。 为何只能留在入口，见账本 §1。
     const bootBody = () => {
     const subprocess = ctx.get('subprocess')
-    const timer = ctx.get('timer')
+    const timer = ctx.get('std:timer') ?? ctx.get('timer') // DSH 0.4.0-rc.1 起 timer 键改为 std:timer：先认新键再兜旧键。
     const fs = ctx.get('fs')
     if (subprocess === undefined || timer === undefined) return false
 
@@ -383,7 +383,7 @@ export default {
     if (bootBody()) return
     let booted = false
     const bootOnce = () => { if (booted) return; booted = true; try { bootBody() } catch (eBoot) {} }
-    try { ctx.inject(['subprocess', 'timer'], bootOnce) } catch (eInj) { bootOnce() }
+    try { ctx.inject(['subprocess', 'std:timer'], bootOnce); ctx.inject(['subprocess', 'timer'], bootOnce) } catch (eInj) { bootOnce() } // 新旧两键都等：bootOnce 有守卫，重复触发无害。
     // 这个延时是「等 subprocess/timer 就绪最多等多久」，值来自中央 YAML 的 hostBootDeferMs 键
     // （生成常量 HOST_BOOT_DEFER_MS）；本文件是插件入口、不许加静态 import，所以这里同样动态 import。
     // 这段只是诊断警告（到点只记一条日志，不触发启动），import 失败就静默跳过，不影响上面的注入路径。

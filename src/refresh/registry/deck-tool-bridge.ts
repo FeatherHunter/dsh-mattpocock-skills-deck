@@ -332,7 +332,7 @@ export function createDeckToolBridge(deps: any): any {
           //   一致，与平台通道那一处（platformChannel.js 的 getTimers）同源，都是宿主 ctx 的 timer 服务。
           timers: (function (): any {
             try {
-              const t: any = (d.ctx && typeof d.ctx.get === 'function') ? d.ctx.get('timer') : undefined
+              const t: any = (d.ctx && typeof d.ctx.get === 'function') ? (d.ctx.get('std:timer') ?? d.ctx.get('timer')) : undefined
               if (!t || typeof t.timeout !== 'function') return undefined
               // 撤销那一档的判据在共享层一处（#1115）：真句柄是可调用的撤销器，全局 clearTimeout 与
               // 先判 .dispose 两种写法在它上面都是空操作，详见 src/refresh/contract/host-timer-ports.ts 文件头。
