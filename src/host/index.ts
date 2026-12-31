@@ -382,7 +382,7 @@ export default {
     }
     if (bootBody()) return
     let booted = false
-    const bootOnce = () => { if (booted) return; booted = true; try { bootBody() } catch (eBoot) {} }
+    const bootOnce = () => { if (booted) return; try { if (bootBody()) booted = true } catch (eBoot) {} }
     for (const timerKey of ['std:timer', 'timer']) { try { ctx.inject(['subprocess', timerKey], bootOnce) } catch (eInj) { bootOnce() } }
     // 这个延时是「等 subprocess/timer 就绪最多等多久」，值来自中央 YAML 的 hostBootDeferMs 键
     // （生成常量 HOST_BOOT_DEFER_MS）；本文件是插件入口、不许加静态 import，所以这里同样动态 import。
