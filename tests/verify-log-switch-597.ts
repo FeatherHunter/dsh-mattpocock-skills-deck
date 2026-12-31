@@ -79,7 +79,7 @@ async function clickDebugSwitch(setSwitchReply) {
   }
   let settingsComp = null
   const services = {
-    slots: { register: (meta, comp) => { if (meta && meta.name === 'settings.plugins.tab') settingsComp = comp; return () => {} }, inject: (n, fn) => { try { fn() } catch (e) {} } },
+    slots: { register: (meta, comp) => { if (meta && meta.name === 'settings.section') settingsComp = comp; return () => {} }, inject: (n, fn) => { try { fn() } catch (e) {} } },
     // #1294 之后界面侧不再自带词表片段，改为按语言清单把每门语言注册进宿主 locale 服务：
     // localeAdopt 会先问 getSnapshot() 要宿主已有的语言（active 与 locales 两项都要有），
     // 再对清单里每门语言调用 register('dsws', 语言id, 该语言词表)，bind('dsws') 返回的才是取词函数。
@@ -127,7 +127,7 @@ async function clickDebugSwitch(setSwitchReply) {
       throw new Error('unexpected require: ' + m)
     })
     try { mod.apply(ctx) } catch (e) { /* 深层依赖没 stub 全，不影响本场景 */ }
-    if (!settingsComp) return { error: '没抓到 settings.plugins.tab 注册', dict }
+    if (!settingsComp) return { error: '没抓到 settings.section 注册', dict }
 
     const container = window.document.createElement('div')
     window.document.body.appendChild(container)
