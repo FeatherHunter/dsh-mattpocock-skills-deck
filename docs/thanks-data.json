@@ -496,6 +496,18 @@
       "comments": [],
       "lastActive": "2026-11-20T21:27:37Z"
     },
+    "andimial": {
+      "issues": [],
+      "prs": [
+        {
+          "n": 1999,
+          "at": "2026-12-31T04:11:49Z"
+        }
+      ],
+      "discussions": [],
+      "comments": [],
+      "lastActive": "2026-12-31T04:11:49Z"
+    },
     "angenet": {
       "comments": [],
       "discussions": [],
@@ -777,6 +789,19 @@
       "discussions": [],
       "comments": [],
       "lastActive": "2026-11-01T01:46:59Z"
+    },
+    "killper": {
+      "issues": [],
+      "prs": [],
+      "discussions": [],
+      "comments": [
+        {
+          "n": 1998,
+          "thread": "issue",
+          "at": "2026-12-31T05:58:58Z"
+        }
+      ],
+      "lastActive": "2026-12-31T05:58:58Z"
     },
     "legend0702": {
       "issues": [
@@ -1194,6 +1219,18 @@
       "comments": [],
       "lastActive": "2026-10-23T04:55:10Z"
     },
+    "xuduyixia2002-ctrl": {
+      "issues": [
+        {
+          "n": 1998,
+          "at": "2026-12-30T12:40:39Z"
+        }
+      ],
+      "prs": [],
+      "discussions": [],
+      "comments": [],
+      "lastActive": "2026-12-30T12:40:39Z"
+    },
     "yzysdq": {
       "issues": [
         {
@@ -1290,6 +1327,6 @@
   },
   "cursors": {
     "discussions": 1991,
-    "issues": 1997
+    "issues": 1999
   }
 }
