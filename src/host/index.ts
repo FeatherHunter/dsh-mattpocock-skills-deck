@@ -383,7 +383,8 @@ export default {
     if (bootBody()) return
     let booted = false
     const bootOnce = () => { if (booted) return; booted = true; try { bootBody() } catch (eBoot) {} }
-    try { ctx.inject(['subprocess', 'std:timer'], bootOnce); ctx.inject(['subprocess', 'timer'], bootOnce) } catch (eInj) { bootOnce() } // 新旧两键都等：bootOnce 有守卫，重复触发无害。
+    try { ctx.inject(['subprocess', 'std:timer'], bootOnce) } catch (eInj1) {} // 新键等待列表：旧宿主不认 std:timer 时这里抛错，吞掉让旧键那条继续挂。
+    try { ctx.inject(['subprocess', 'timer'], bootOnce) } catch (eInj2) { bootOnce() } // 旧键等待列表：bootOnce 有守卫，重复触发无害。
     // 这个延时是「等 subprocess/timer 就绪最多等多久」，值来自中央 YAML 的 hostBootDeferMs 键
     // （生成常量 HOST_BOOT_DEFER_MS）；本文件是插件入口、不许加静态 import，所以这里同样动态 import。
     // 这段只是诊断警告（到点只记一条日志，不触发启动），import 失败就静默跳过，不影响上面的注入路径。
