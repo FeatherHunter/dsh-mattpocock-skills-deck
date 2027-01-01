@@ -26,6 +26,7 @@ import * as os from 'node:os'
 import * as path from 'node:path'
 import { printGateResult } from './lib/gate-result.ts'
 import { openWorkspaceSnapshot } from '../src/workspace-snapshot/contract/index.ts'
+import { defaultSnapshotDbPath } from '../src/workspace-snapshot/runtime/paths.ts'
 import type {
   IssueGroupsWrite,
   IssueWrite,
@@ -480,10 +481,10 @@ function main(): void {
       repoIdentity: 'repo-default',
       now,
     })
-    const expectedPath = path.join(rootDir, '.dsh-mattskillsdeck-cache', 'snapshot', 'markdown.sqlite')
+    const expectedPath = defaultSnapshotDbPath(rootDir, 'markdown', 'repo-default')
     check(
-      defaulted.mode === 'writable' && existsSync(expectedPath),
-      'I1 默认库路径落在 workspace.yaml 所在的工作区根下，而不是 nested 子目录',
+      defaulted.mode === 'writable' && existsSync(expectedPath) && !existsSync(path.join(rootDir, '.dsh-mattskillsdeck-cache')),
+      'I1 默认库按 workspace.yaml 工作区归一并落在 profile，不写工作区',
       { expectedPath, exists: existsSync(expectedPath) },
     )
     defaulted.handle.close()

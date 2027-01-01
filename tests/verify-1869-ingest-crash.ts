@@ -29,6 +29,7 @@ import { printGateResult } from './lib/gate-result.ts'
 import { recordIssueRows, readSnapshotReplay, closeSnapshotLibraries } from '../src/refresh/rooms/host/snapshot-library.ts'
 import { issueWritesOf } from '../src/refresh/rooms/host/snapshot-library-adapter.ts'
 import { openWorkspaceSnapshot } from '../src/workspace-snapshot/contract/index.ts'
+import { defaultSnapshotDbPath } from '../src/workspace-snapshot/runtime/paths.ts'
 import type { Issue, RepositoryRef } from '../src/tracker/contract/entities.ts'
 
 const GATE = 'verify-1869-ingest-crash'
@@ -84,10 +85,7 @@ function bigRows(prefix: string, count: number): Issue[] {
 }
 
 function dbPathOf(root: string): string {
-  const dir = path.join(root, '.dsh-mattskillsdeck-cache', 'snapshot')
-  const hit = readdirSync(dir).filter((n) => n.endsWith('.sqlite'))[0]
-  if (!hit) throw new Error('快照库文件不在：' + dir)
-  return path.join(dir, hit)
+  return defaultSnapshotDbPath(root, 'github', REF.refId)
 }
 
 function titlesIn(replay: any): string[] {

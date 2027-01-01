@@ -24,6 +24,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { printGateResult } from './lib/gate-result.ts'
+import { createOwnedRuntimeFileSystem, storageIdentity, storageWorkspaceIdentity } from '../src/shared/profile-storage.ts'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const GATE = 'verify-notification-events'
@@ -231,10 +232,15 @@ if (S) {
     writeText: async (p: string, t: string) => { fs.writeFileSync(p, t) },
   }
   const platform = { fs: { resolve: async (p: string) => p }, path: { join: (...xs: string[]) => path.join(...xs) } }
+  // 事件库是插件自有运行状态：经 profile 私有直写接口落盘，不经宿主文件服务。
+  // 本门禁临时目录当作 profile 根（DSH_PROFILE_DIR），事件文件落在 tmp/dsh-mattpocock-skills-deck/runtime 下。
+  const prevProfile = process.env.DSH_PROFILE_DIR
+  process.env.DSH_PROFILE_DIR = tmp
+  const ownedFs = createOwnedRuntimeFileSystem()
   const depsOf = (extra?: any) => Object.assign({
-    fs: fsFacade,
+    ownedFs: ownedFs,
     getPlatform: async () => platform,
-    getCacheDir: async () => tmp,
+    getCacheDir: async () => path.join(tmp, 'dsh-mattpocock-skills-deck', 'runtime'),
     getRepoKey: async (cwd: string) => (repoKeys[cwd] ? repoKeys[cwd] : null),
     logCtx: null,
     now: () => clock,
@@ -243,11 +249,15 @@ if (S) {
     maxEvents: 10,
   }, extra || {})
   const store = S.createNotificationStore(depsOf())
-  const fileOf = (owner: string, name: string) => path.join(tmp, 'notification-events__' + owner + '__' + name + '.json')
+  const runtimeDirOf = () => path.join(tmp, 'dsh-mattpocock-skills-deck', 'runtime')
+  const fileOf = (owner: string, name: string) => {
+    const cwd = owner === 'other' ? '/ws2' : name === 'stage' ? '/ws3' : '/ws'
+    return path.join(runtimeDirOf(), 'notification-events__' + storageIdentity([storageWorkspaceIdentity(cwd), 'github', owner + '/' + name]) + '.json')
+  }
 
   await store.noteSnapshot({ fallback: 'rest', fallbackReason: '主路失败' }, '/ws')
-  check(fs.existsSync(fileOf('acme', 'demo')), '事件库落在缓存目录，独立成文件')
-  check(fs.readdirSync(tmp).filter((x: string) => x.indexOf('notification-events__acme__demo') === 0).length === 1, '一个仓库一份文件')
+  check(fs.existsSync(fileOf('acme', 'demo')), '事件库落在当前 profile 私有目录，独立成文件')
+  check(fs.readdirSync(runtimeDirOf()).filter((x: string) => x.startsWith('notification-events__')).length === 1, '一个工作区和仓库一份文件')
   const text1 = fs.readFileSync(fileOf('acme', 'demo'), 'utf8')
   let parsed: any = null
   try { parsed = JSON.parse(text1) } catch (e) {}
@@ -350,7 +360,8 @@ if (S) {
   await Promise.all([store3.noteRefreshFailure('/ws', new Error('并发')), store3.noteRefreshFailure('/ws', new Error('并发')), store3.noteRefreshFailure('/ws', new Error('并发')), store3.noteRefreshFailure('/ws', new Error('并发')), store3.noteRefreshFailure('/ws', new Error('并发'))])
   const evCon = (await store3.read('/ws')).filter((e: any) => e.type === INSTANT)
   check(evCon.length === 1 && evCon[0].count === 5, '并发写入串成一条链：五次瞬时事件合并成一条、次数 5')
-  const storeBroken = S.createNotificationStore(depsOf({ fs: { resolve: async (p: string) => p, readText: async () => { throw new Error('read down') }, writeText: async () => { throw new Error('write down') } } }))
+  const brokenOwned = { resolvePath: (p: string) => p, exists: async () => false, readText: async () => { throw new Error('read down') }, writeText: async () => { throw new Error('write down') }, mkdir: async () => {} }
+  const storeBroken = S.createNotificationStore(depsOf({ ownedFs: brokenOwned }))
   const brokenNote = await storeBroken.noteRefreshFailure('/ws', new Error('x'))
   check(brokenNote === null, '事件库读写失败时安静返回，不影响主流程')
   check((await storeBroken.read('/ws')).length === 0, '读盘失败时回空历史，不抛')
@@ -385,7 +396,11 @@ if (S) {
     writeText: async (p: string, t: string) => { fs.writeFileSync(p, t) },
   }
   const platform = { fs: { resolve: async (p: string) => p }, path: { join: (...xs: string[]) => path.join(...xs) } }
-  const wireStore = S.createNotificationStore({ fs: fsFacade, getPlatform: async () => platform, getCacheDir: async () => tmp2, getRepoKey: async () => ({ owner: 'acme', name: 'demo' }), logCtx: null, now: () => clock, retentionMs: 600000, dedupeMs: 60000, maxEvents: 10 })
+  const prevProfile2 = process.env.DSH_PROFILE_DIR
+  process.env.DSH_PROFILE_DIR = tmp2
+  const wireOwned = createOwnedRuntimeFileSystem()
+  const wireStore = S.createNotificationStore({ ownedFs: wireOwned, fs: fsFacade, getPlatform: async () => platform, getCacheDir: async () => path.join(tmp2, 'dsh-mattpocock-skills-deck', 'runtime'), getRepoKey: async () => ({ owner: 'acme', name: 'demo' }), logCtx: null, now: () => clock, retentionMs: 600000, dedupeMs: 60000, maxEvents: 10 })
+  void prevProfile2
   const repo = { owner: 'acme', name: 'demo' }
 
   const listMod = await imp('src/refresh/rooms/host/issue-list-fetch.ts')
@@ -454,7 +469,10 @@ if (S) {
   const mkStageStore = function (repoName: string) {
     const dir = path.join(stageTmp, repoName)
     fs.mkdirSync(dir, { recursive: true })
-    return S.createNotificationStore({ fs: stageFs, getPlatform: async () => stagePlatform, getCacheDir: async () => dir, getRepoKey: async () => ({ owner: 'acme', name: repoName }), logCtx: null, now: () => stageClock, retentionMs: 600000, dedupeMs: 60000, maxEvents: 10 })
+    // 与上面同一口径：事件文件落在 dir/dsh-mattpocock-skills-deck/runtime 下（dir 当 profile 根）。
+    process.env.DSH_PROFILE_DIR = dir
+    const stageOwned = createOwnedRuntimeFileSystem()
+    return S.createNotificationStore({ ownedFs: stageOwned, fs: stageFs, getPlatform: async () => stagePlatform, getCacheDir: async () => path.join(dir, 'dsh-mattpocock-skills-deck', 'runtime'), getRepoKey: async () => ({ owner: 'acme', name: repoName }), logCtx: null, now: () => stageClock, retentionMs: 600000, dedupeMs: 60000, maxEvents: 10 })
   }
 
   section('3b 真实接线：探测失败的失败段判重')

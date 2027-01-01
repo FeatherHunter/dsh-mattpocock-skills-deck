@@ -332,7 +332,9 @@ async function main() {
       mkdir: async (p) => fs.mkdirSync(p, { recursive: true }),
     }
     const store = storeMod.createFilePlanStore({ io: fsio, dir: dir, workspaceKey: 'ws-abc', now: () => nowMs, ttlMs: 1000 })
-    check(store.durable === true, '落盘游标自报可持久')
+    // durable 要等探针落定才为真：先存一次/读一次再判，刚建那一刻读到假是诚实口径而不是没落盘。
+    await store.save('probe-settle', { mapKey: '0', keys: {} })
+    check(store.durable === true, '落盘游标自报可持久（探针与首写都落盘后）')
     const noIo = storeMod.createFilePlanStore({ io: {}, dir: dir, workspaceKey: 'ws-abc', now: () => nowMs })
     check(noIo.durable === false, '没文件能力退内存并如实说 durable=false')
     const noDir = storeMod.createFilePlanStore({ io: fsio, dir: '', workspaceKey: 'ws-abc', now: () => nowMs })

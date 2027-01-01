@@ -10,6 +10,7 @@
 
 // 有效期住中央 YAML，调时间改 config/ttl.yaml。
 import { PLAN_CURSOR_TTL_MS } from '../../shared/time-config/src/values.js'
+import { profileStorageRoot, storageIdentity, storageWorkspaceIdentity } from '../../shared/profile-storage.js'
 
 /** 未知形状的入参统一按这张表逐格验，不猜。 */
 type UnknownRecord = Record<string, unknown>;
@@ -80,24 +81,28 @@ export function createMemoryPlanStore<T = PlanCursorState>(): PlanStore<T> {
 }
 
 /**
- * 计划游标的落盘目录：工作区根下的 .dsh-mattskillsdeck-cache/deck-plans。
+ * 计划游标按 profile、工作区、后端和仓库隔离；缺少身份时不落盘。
  * 目录约定与文件名约定（下面 fileOf 里那一份）同住本文件：宿主接线（注入存储器的那一路）与工具自建 IO
  * 那一路都用它，免得同一个约定在两地各写一遍、以后改一处漏一处。
  * join 由调用方给（宿主平台的 path.join；不给就按 `/` 拼），宿主换平台分隔符也跟着走。
- * 注意：本目录不用谁去建，父目录由宿主文件服务的 writeText 递归创建（docs/cache-and-diagnostics.md 第 7.1 节）。
+ * 注意：游标是插件自有运行状态，由私有直写接口递归建目录并原子落盘，不经宿主文件服务；
+ * 父目录由那一口的写入建立（docs/cache-and-diagnostics.md 第 7.1 节记的是宿主服务本身的限制）。
  */
-export function planCursorDir(cwd: unknown, join?: unknown): string {
+export function planCursorDir(cwd: unknown, join?: unknown, backend?: unknown, repo?: unknown): string {
   const j = (typeof join === 'function') ? (join as (a: string, b: string) => string)
     : function (a: string, b: string) { return a + '/' + b }
-  const base = String(cwd || '').replace(/\\/g, '/').replace(/\/+$/, '')
-  return j(j(base, '.dsh-mattskillsdeck-cache'), 'deck-plans')
+  const profile = profileStorageRoot()
+  if (!profile || typeof cwd !== 'string' || !cwd.trim() || typeof backend !== 'string' || !backend) return ''
+  const key = storageIdentity([storageWorkspaceIdentity(cwd), backend, String(repo || '')])
+  return j(j(profile, 'deck-plans'), key)
 }
 
 /**
  * 落盘形态。io：{ readText(path), writeText(path, text), mkdir(path) }，
  * 读不到文件时 readText 应抛错或回空（都按“没有”处理）；缺任一即退化成内存形态。
  * dir：目录；workspaceKey：工作区键（隔离文件名）；now：取时间；ttlMs：过期毫秒数。
- * 读到坏 JSON 按没有处理（锚权威兜底）；写失败吞掉（内存里那份还在）。
+ * durable 只在「真的写进盘并读得回」之后才为真：建目录或写入失败立刻降级成内存形态
+ * （durable 变假），绝不拿「io 在手」冒充已落盘；降级后 load/save/remove 都走内存那一份。
  * 删游标用「写空文件」而不是删文件：跨平台的删文件在部分环境会抛，而空内容读回来就是“没有”。
  */
 export function createFilePlanStore<T = PlanCursorState>(opt?: PlanStoreOpts): PlanStore<T> {
@@ -114,9 +119,28 @@ export function createFilePlanStore<T = PlanCursorState>(opt?: PlanStoreOpts): P
   const mkdir = io.mkdir
   const canDisk = !!dir && typeof readText === 'function' && typeof writeText === 'function'
   if (!canDisk) return mem
+  let diskOk = false
+  let probeP: Promise<boolean> | null = null
   function fileOf(planId: unknown): string { return dir + '/deck-plan-' + safeName(ws) + '-' + safeName(planId) + '.json' }
-  async function mkdirBestEffort(): Promise<void> {
-    try { if (typeof mkdir === 'function') await mkdir(dir) } catch (e) {}
+  /** 真实可写性探测：建目录并直写一份探针正文、再读回确认；任一步失败都判不可写并降级内存。
+   *  探针文件名带 __probe__：它写空文件、读回为空时删游标的语义不受影响，正常游标文件名永不与它同名。 */
+  async function probeWritable(): Promise<boolean> {
+    if (probeP) return probeP
+    probeP = (async function (): Promise<boolean> {
+      try {
+        if (typeof mkdir === 'function') await mkdir(dir)
+        const probe = fileOf('__probe__')
+        await writeText!(probe, JSON.stringify({ planId: '__probe__', updatedAt: nowFn() }))
+        const back: unknown = await readText!(probe)
+        if (typeof JSON.parse(String(back || ''))?.planId !== 'string') throw new Error('探针读回不是刚写的内容')
+        diskOk = true
+        return true
+      } catch (e) {
+        diskOk = false
+        return false
+      }
+    })()
+    return probeP
   }
   /** 过期判定：没有 updatedAt（0）视为不过期（老版本写的游标不能被判死）；超龄回 null。 */
   function fresh(state: unknown): T | null {
@@ -125,9 +149,11 @@ export function createFilePlanStore<T = PlanCursorState>(opt?: PlanStoreOpts): P
     if (at > 0 && (nowFn() - at) > ttl) return null
     return state as T
   }
-  return {
-    durable: true,
+  const store: PlanStore<T> = {
+    get durable(): boolean { return diskOk },
     load: async function (planId: unknown) {
+      // 先等探针结论：探针未定时 durable 还没定论，调用方在 load 后立刻读 durable 会误报假。
+      if (probeP) { try { await probeP } catch { /* 探针内部已兜住失败，这里只等它落定。 */ } }
       let text: unknown = null
       try { text = await readText!(fileOf(planId)) } catch (e) { return mem.load(planId) }
       if (text === null || text === undefined || text === '') return mem.load(planId)
@@ -137,18 +163,33 @@ export function createFilePlanStore<T = PlanCursorState>(opt?: PlanStoreOpts): P
       const stamped = Object.assign({}, state, { updatedAt: nowFn() })
       await mem.save(planId, stamped)
       try {
-        await mkdirBestEffort()
+        // 先等探针结论再写正文：探针与首写并行会互相踩（探针写空文件盖掉正文），且探针未定时 durable 会误报假。
+        if (probeP) await probeP
+        if (typeof mkdir === 'function') await mkdir(dir)
         await writeText!(fileOf(planId), JSON.stringify(stamped))
-      } catch (e) {}
+        diskOk = true
+      } catch (e) {
+        // 写失败立刻降级：内存那份还在，但 durable 如实变假，绝不声称已落盘。
+        diskOk = false
+        probeP = null
+      }
     },
     remove: async function (planId: unknown) {
       await mem.remove(planId)
       try {
-        await mkdirBestEffort()
+        if (probeP) await probeP
+        if (typeof mkdir === 'function') await mkdir(dir)
         await writeText!(fileOf(planId), '')
-      } catch (e) {}
+        diskOk = true
+      } catch (e) {
+        diskOk = false
+        probeP = null
+      }
     },
   }
+  // 建的时候先探一次可写性：只读 profile 当场降级内存，后面的 durable 不会误报。
+  void probeWritable()
+  return store
 }
 
 /** 短指纹（工作区隔离文件名用，不记原始路径，脱敏口径与日志一致）。 */

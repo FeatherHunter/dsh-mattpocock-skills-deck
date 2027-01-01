@@ -21,6 +21,7 @@ import { DECK_ASSEMBLY_TIMEOUT_MS as CENTRAL_DECK_ASSEMBLY_TIMEOUT_MS, DECK_LOCA
 // #1150 计划游标落盘（planCursorDir / createFilePlanStore）、#1115 计时器口（hostTimers）、
 // #1159 出站控制面（createOutboundControl，与平台通道那一处同源的两处注入点之一）。
 import { createFilePlanStore, planCursorDir } from '../../deck/shell/plan-cursor.js'
+import { createOwnedRuntimeFileSystem } from '../../shared/profile-storage.js'
 import { hostTimers } from '../contract/host-timer-ports.js'
 import { createOutboundControl } from '../rooms/host/outbound-control.js'
 import { publishDeckTable, noteDeckGate } from '../../deck/shell/table-cell.js'
@@ -353,28 +354,33 @@ export function createDeckToolBridge(deps: any): any {
          * #1150：批量建图的计划游标存储器，按这一次调用的工作区现造一份落盘的。
          * 为什么现造：装配（上面这段）在进程启动时只跑一次，那时还不知道这次调用落在哪个工作区；
          *   而游标按工作区分区（文件名里带工作区键），两个工作区里的同名计划标识不能互相认成「上次建过」。
-         * 为什么读写前先 resolve：宿主那份文件服务是目标形状 —— readText / writeText 收的是 resolve() 的
-         *   产物（{ targetKey, displayPath }），给裸路径串会被拒（docs/cache-and-diagnostics.md 第 7.1 节）。
-         *   目录不用谁来建：父目录由 writeText 递归创建，宿主那份文件服务没有 mkdir。
-         * 缺文件能力就回 null：工具那边退到按工作区自建的那条路或进程内存，并在回执里如实说 durable。
-         * 缺 resolve 也回 null（2026-10-14 深挖补的一刀）：没有它就造不出文件服务要的目标对象，只能把裸路径
-         *   串递过去 —— 那正是 #1150 修掉的那种「说落盘、其实没落」。宁可退回内存并如实说 durable:false。
+         * 游标是插件自有运行状态，只经 profile 私有直写接口落盘：宿主文件服务的写策略
+         *   通常只放行工作区，profile 目录不在其中，父目录由私有接口的写入递归建立。
+         * 私有接口或工作区缺席就回 null：工具那边退到进程内存，并在回执里如实说 durable。
          */
         function planStoreFor(info: any): any {
           try {
-            const fsSvc: any = backendObj.fs
-            if (!fsSvc || typeof fsSvc.resolve !== 'function' || typeof fsSvc.readText !== 'function' || typeof fsSvc.writeText !== 'function') return null
             const cwd = String((info && info.cwd) || '')
             if (!cwd) return null
             const plat: any = backendObj.platform
             const join: any = (plat && plat.path && typeof plat.path.join === 'function') ? plat.path.join : null
-            const target = function (p: any): Promise<any> { return Promise.resolve(fsSvc.resolve(p)) }
+            const owned: any = (d as any).ownedFs || (backendObj as any).ownedFs || null
+            const ownedFs: any = owned && typeof owned.resolvePath === 'function' && typeof owned.readText === 'function' && typeof owned.writeText === 'function' ? owned : createOwnedRuntimeFileSystem()
+            const dirRaw: string = planCursorDir(cwd, join, info.backend, info.repoIdentity)
+            if (!dirRaw) return null
+            const dirAbs: string = ownedFs.resolvePath(dirRaw)
+            const usePath = function (p: any): string {
+              const raw = String(p)
+              if (raw.startsWith(dirAbs)) return ownedFs.resolvePath(raw)
+              const name = raw.split(/[\\/]+/).pop() || raw
+              return ownedFs.resolvePath(dirAbs + '/' + name)
+            }
             return createFilePlanStore({
               io: {
-                readText: function (p: any): Promise<any> { return target(p).then(function (t: any): any { return fsSvc.readText(t) }) },
-                writeText: function (p: any, text: any): Promise<any> { return target(p).then(function (t: any): any { return fsSvc.writeText(t, text) }) },
+                readText: function (p: any): Promise<any> { return ownedFs.readText(usePath(p)) },
+                writeText: function (p: any, text: any): Promise<any> { return ownedFs.writeText(usePath(p), text) },
               },
-              dir: planCursorDir(cwd, join),
+              dir: dirAbs,
               workspaceKey: (info && info.workspaceKey) || '',
               now: Date.now,
             })

@@ -455,8 +455,7 @@ export function createVersionControl(deps: any): any {
   let _taskP: any = null
   function taskPhone(): Promise<any> {
     if (!_taskP) {
-      _taskP = Promise.resolve(createTaskPhones({
-        fs: fs,
+      _taskP = Promise.resolve(createTaskPhones({ fs: fs, ownedFs: (deps && (deps as any).ownedFs) || null,
         getCacheDir: (deps && typeof deps.getCacheDir === 'function') ? deps.getCacheDir : null,
         timer: timer,
         now: (deps && typeof deps.now === 'function') ? deps.now : Date.now,

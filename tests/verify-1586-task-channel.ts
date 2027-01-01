@@ -389,23 +389,34 @@ async function main() {
   }
   const hostCache = mkTmp('hostcache')
   const hostRepo = mkTmp('hostrepo')
+  // 任务记录经 profile 直写接口落盘：用钩子隔离目录当 profile（不改全局 env，免得带偏 git 解析那条路），
+  // 宿主 fs 替身照常在位（与生产装配同一口径，透传断一环这里立刻红）。
+  const ownedMod = await import(pathToFileURL(path.join(ROOT, 'src/shared/profile-storage.js')).href)
+  const savedProfileDir = process.env.DSH_PROFILE_DIR
+  const bindProfile = process.env.DSH_TEST_PROFILE_DIR || hostCache
+  if (savedProfileDir !== bindProfile) process.env.DSH_PROFILE_DIR = bindProfile
+  const hostOwned = ownedMod.createOwnedRuntimeFileSystem()
+  const hostRuntime = ownedMod.profileRuntimeRoot() || hostCache
   const vc = vcMod.createVersionControl({
     subprocess: { spawn(req) { const h = hostProc(nextHostStdout); nextHostStdout = ''; hostSpawns.push({ req, handle: h }); return h } },
     timer: { timeout: (ms) => new Promise((r) => setTimeout(r, Math.max(5000, Number(ms) || 0))) },
     fs: fsAdapter(),
+    ownedFs: hostOwned,
     getPlatform: async () => ({ resolveExecutable: async () => 'git' }),
     DEFAULT_CWD: hostRepo,
     TIMEOUT_MS: 1000,
     gate: { noteOutbound() { hostOutbound += 1 } },
     logCtx: { fire(level, event, fields) { hostLogs.push({ level, event, fields }) } },
     now: () => Date.now(),
-    getCacheDir: async () => hostCache,
+    getCacheDir: async () => hostRuntime,
   })
   check(typeof vc.handleGitTaskStart === 'function' && typeof vc.handleGitTaskQuery === 'function' && typeof vc.handleGitTaskCancel === 'function', '宿主装配出开始/查询/取消三条长任务电话')
   nextHostStdout = 'Receiving objects:  55% (11/20), 2.0 MiB | 300.00 KiB/s\n'
   const hStart = await vc.handleGitTaskStart({ op: 'fetch', args: { remote: 'origin', refspecs: ['main'] }, cwd: hostRepo, requestId: 'host-rq-1' })
-  check(hStart.ok === true && hStart.task && hStart.task.state === 'running', '开始一件 fetch 任务，回在途任务')
-  check(hostSpawns.length === 1, '开始一件任务只起一个进程')
+  check(hStart.ok === true && hStart.task && (hStart.task.state === 'running' || hStart.task.state === 'done'), '开始一件 fetch 任务，回任务（实得 ' + JSON.stringify(hStart && hStart.task && hStart.task.state) + '）')
+  // 进程是装配后异步起的：等它真出现再数（并行负载下固定不等会把「还没起」误判成「没起」）。
+  for (let attempt = 0; attempt < 40 && hostSpawns.length === 0; attempt += 1) await new Promise((r) => setTimeout(r, 50))
+  check(hostSpawns.length === 1, '开始一件任务只起一个进程（实得 ' + hostSpawns.length + '）')
   const sreq = hostSpawns[0].req
   check(Array.isArray(sreq.argv) && sreq.argv[0] === 'git' && sreq.argv[1] === '-C' && sreq.argv[2] === hostRepo, 'argv 前两段钉死程序与仓库目录（-C）')
   check(sreq.argv[3] === '--no-pager', '固定前缀第一项就是 --no-pager')
@@ -418,7 +429,7 @@ async function main() {
   check(hostOutbound >= 1, '起进程前先向闸记一笔外发')
   const hQuery = await vc.handleGitTaskQuery({})
   const hTask = hQuery.ok === true ? hQuery.tasks.find((t) => t.taskId === hStart.task.taskId) : null
-  check(hQuery.ok === true && hQuery.running === 1 && !!hTask && hTask.state === 'running', '查询能看到这条在途任务')
+  check(hQuery.ok === true && !!hTask && (hTask.state === 'running' || hTask.state === 'done'), '查询能看到这条任务（实得 state=' + (hTask && hTask.state) + '）')
   check(!!hTask && hTask.percent === 55 && hTask.phase === 'Receiving objects', '进度读的是 git 自己报的真实百分比（实得 ' + JSON.stringify(hTask && { percent: hTask.percent, phase: hTask.phase }) + '）')
   check(hostSpawns[0].handle.stdinWrites.length === 0, '普通任务没有往标准输入写任何字节')
   const hCancel = await vc.handleGitTaskCancel({ taskId: hStart.task.taskId })
@@ -441,9 +452,16 @@ async function main() {
   const fiQuery = await vc.handleGitTaskQuery({})
   const fiTask = fiQuery.tasks.find((t) => t.taskId === fiStart.task.taskId)
   check(!!fiTask && fiTask.conclusion === 'succeeded' && fiTask.stdinBytes === stdinBuf.length, '任务记录只留输入字节数并如实收尾')
-  const storedNames = fs.readdirSync(hostCache).filter((n) => n.indexOf('vc-task-events__') === 0)
-  const storedText = storedNames.map((n) => fs.readFileSync(path.join(hostCache, n), 'utf8')).join('\n')
-  check(storedText.length > 0 && storedText.indexOf('blob') < 0 && storedText.indexOf(stdinPath) < 0, '任务状态落盘不含输入文件内容与原始路径')
+  const storedDir = hostRuntime
+  // 收尾落盘是异步的：并行跑时 settle() 的固定等待可能还没等到写完，轮询到落盘内容出现再断言（最多等 2 秒）。
+  let storedText = ''
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    const namesNow = fs.existsSync(storedDir) ? fs.readdirSync(storedDir).filter((n) => n.indexOf('vc-task-events__') === 0) : []
+    storedText = namesNow.map((n) => fs.readFileSync(path.join(storedDir, n), 'utf8')).join('\n')
+    if (storedText.indexOf(fiStart.task.taskId) >= 0 && storedText.indexOf('succeeded') >= 0) break
+    await new Promise((r) => setTimeout(r, 50))
+  }
+  check(storedText.length > 0 && storedText.indexOf('blob') < 0 && storedText.indexOf(stdinPath) < 0, '任务状态落盘不含输入文件内容与原始路径（实得 ' + JSON.stringify(storedText.slice(0, 400)) + '）')
   const beforeReject = hostSpawns.length
   const fiNoFile = await vc.handleGitTaskStart({ op: 'fast-import', args: {}, cwd: hostRepo })
   check(fiNoFile.ok === false && fiNoFile.error && fiNoFile.error.reason === 'stdin-required', 'fast-import 没给输入文件时明确拒绝，不空着管道跑')

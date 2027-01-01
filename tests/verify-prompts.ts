@@ -2494,7 +2494,7 @@ const selfDigest = function () {
 const LOCK = {
   'tests/prompt-gate-exempt.json': '65e3acb4c066f83a74996dda33196bb19cce7d0421ce1a9a9dc6d87187c53bcd',
   'tests/prompt-gate-payloads.json': '0d5a71daafeb4a3bb1052a614f77ad6778a72fbe50801e146e518e1e7c273468',
-  'tests/verify-prompts.ts': 'bf75d022732f0907185cc1fb69eaabd53011dc756bb843d7ff6c7bee621bfaa0',
+  'tests/verify-prompts.ts': 'd7eacf9d7ca05ebbdc12ef05fb16a6c848927501668219859f34193ee8b0a17a',
 }
 // ---- LOCK-END ----
 
@@ -2819,7 +2819,7 @@ if (reg) {
     if (scannedTexts < 60) fail('#603 脚本引用面只扫到 ' + scannedTexts + ' 段提示词文本（期望 ≥ 60：注册表 20 条 × zh/en/use + 三后端声明里的字面量；扫描面太窄等于没扫）')
     if (scriptRefs.length) fail('#603 提示词里引用了发布包脚本 ' + scriptRefs.join(',') + '（#603 起提示词改回 gh 直连，一个脚本都不许引用；两条脚本只留在包里当可选工具）')
     // 发布包仍带这两条脚本：从 scripts/build.mts 的 SHIPPED_SCRIPTS 清单机械求值（唯一手写清单，不许第二份）
-    const SHIPPED_EXPECT = ['fix-issue-body.mts', 'wire-subissues.mts']
+    const SHIPPED_EXPECT = ['fix-issue-body.mts', 'wire-subissues.mts', 'migrate-snapshot.mts']
     const buildSrc = fs.readFileSync(path.join(ROOT, 'scripts/build.mts'), 'utf8')
     const mm = /const SHIPPED_SCRIPTS[^=]*=\s*\[([^\]]*)\]/.exec(buildSrc)
     if (!mm) fail('#603 scripts/build.mts 里找不到 SHIPPED_SCRIPTS 清单（发布包脚本集合无源可求值）')

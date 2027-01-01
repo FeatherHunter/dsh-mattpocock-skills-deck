@@ -13,6 +13,9 @@ import { printGateResult } from './lib/gate-result.ts'
 
 const origCwd = process.cwd()
 const tmp = mkdtempSync(pathMod.join(tmpdir(), 'dsws-naming-io-'))
+const previousProfile = process.env.DSH_PROFILE_DIR
+process.env.DSH_PROFILE_DIR = pathMod.join(tmp, 'profile')
+mkdirSync(process.env.DSH_PROFILE_DIR)
 process.chdir(tmp)
 
 let total = 0
@@ -125,8 +128,8 @@ try {
   const reg = await callHandler('namingRegister', { sessionId: 'io-s1', baselineTitle: '[New] 新建需求', cwd: '', hint: '续跑线索样例' })
   check(reg.ok === true, 'namingRegister 受理')
 
-  const stateFile = pathMod.join(process.cwd(), '.dsh-mattskillsdeck-cache', 'naming-guardian.json')
-  check(existsSync(stateFile), '注册后账目文件立即存在于既有缓存目录（即时持久化，无防抖窗口）')
+  const stateFile = pathMod.join(process.env.DSH_PROFILE_DIR!, 'dsh-mattpocock-skills-deck', 'runtime', 'naming-guardian.json')
+  check(existsSync(stateFile) && !existsSync(pathMod.join(process.cwd(), '.dsh-mattskillsdeck-cache')), '注册后账目立即写入临时 profile，不写进工作区')
   if (existsSync(stateFile)) {
     const j = JSON.parse(readFileSync(stateFile, 'utf8'))
     check(j.version === 1 && j.sessions && !!j.sessions['io-s1'], '盘上结构含受踪会话')
@@ -254,6 +257,8 @@ try {
   check(false, 'IO 冒烟异常: ' + String((e && e.stack || e)).split('\n').slice(0, 4).join(' | '))
 } finally {
   try { process.chdir(origCwd) } catch (e) {}
+  if (previousProfile === undefined) delete process.env.DSH_PROFILE_DIR
+  else process.env.DSH_PROFILE_DIR = previousProfile
   try { rmSync(tmp, { recursive: true, force: true }) } catch (e) {}
 }
 

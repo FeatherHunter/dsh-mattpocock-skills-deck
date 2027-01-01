@@ -292,7 +292,7 @@ async function main(): Promise<void> {
       const seeded = await recordIssueRows(Object.assign({ rows: [issue('321', '写坏之前的票')], atomic: true }, keysOf(root)))
       check(seeded.ok === true, 'A3-1 先建出一个有数据的库', seeded)
       closeSnapshotLibraries()
-      const dbPath = defaultSnapshotDbPath(root, 'github')
+      const dbPath = defaultSnapshotDbPath(root, 'github', keysOf(root).repoIdentity)
       check(existsSync(dbPath), 'A3-2 库文件在预期位置', dbPath)
       for (const suffix of ['-wal', '-shm']) {
         try { unlinkSync(dbPath + suffix) } catch (e) { /* 没有这两个旁路文件也正常 */ }

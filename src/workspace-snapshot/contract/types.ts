@@ -305,7 +305,7 @@ export interface OpenWorkspaceSnapshotOptions {
   backend: SnapshotBackend
   /** 后端给的身份：GitHub owner/name、GitLab path、markdown 工作区根。 */
   repoIdentity: string
-  /** 测试注入用；缺省按规格落到 <根>/.dsh-mattskillsdeck-cache/snapshot/<backend>.sqlite。 */
+  /** 测试注入用；缺省落在当前 profile 的插件私有目录。 */
   dbPath?: string
   /** 可注入时钟，单位毫秒；租约与时间戳都用它。缺省 Date.now。 */
   now?: () => number

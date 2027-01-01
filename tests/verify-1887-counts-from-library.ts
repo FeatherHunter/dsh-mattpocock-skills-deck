@@ -37,6 +37,7 @@ import * as path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { printGateResult } from './lib/gate-result.ts'
 import { openWorkspaceSnapshot } from '../src/workspace-snapshot/runtime/open.js'
+import { defaultSnapshotDbPath } from '../src/workspace-snapshot/runtime/paths.ts'
 import { readCountsProjection } from '../src/workspace-snapshot/projection/counts.js'
 import { closeSnapshotLibraries, readSnapshotCounts, writeSyncState } from '../src/refresh/rooms/host/snapshot-library.js'
 import { createSessionSnapshot } from '../src/refresh/rooms/host/session-snapshot-cache.ts'
@@ -355,7 +356,7 @@ async function main(): Promise<void> {
     const counts = snap && snap.deck && snap.deck.counts
     check(net.counts === 0, 'C3 这一趟后端一次计数请求都没发（计数电话 0 次）', net)
     check(!!counts && counts.open !== 999 && counts.total !== 999, 'C4 回包里的数字不是后端 counts 那一组（被忽略的错数没有混进来）', counts)
-    const expected = countIndependently(path.join(cRoot, '.dsh-mattskillsdeck-cache', 'snapshot', 'github.sqlite'))
+    const expected = countIndependently(defaultSnapshotDbPath(cRoot, 'github', repo.refId))
     check(sameSix(counts, expected), 'C5 回包里的 six 个数与直接查库逐项相等', { counts, expected })
     check(!!counts && counts.closed === 2 && counts.total === 5,
       'C6 已关闭的票也参与统计（首屏不画的 closed 两票进了 total/open/closed）', counts)

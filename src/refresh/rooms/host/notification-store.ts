@@ -1,10 +1,8 @@
 /**
  * src/refresh/rooms/host/notification-store.ts —— 通知事件库的宿主落盘与接线口（票 #1693）
  *
- * 事件库落在缓存目录里（与快照信封同目录），一个仓库一份文件：
- *   <进程 cwd>/.dsh-mattskillsdeck-cache/notification-events__<owner>__<name>.json
- * 为什么按仓库而不是按工作区根：面板同一个 GitHub 仓库可能从不同工作区根被打开，历史应当共享
- * （ADR「按工作区共享」）。拿不到仓库坐标（markdown / gitlab 这类没有 GitHub 仓库的后端）就不产事件，
+ * 事件库落在当前 profile 的插件私有目录，按工作区与 GitHub 仓库分开。
+ * 拿不到仓库坐标（markdown / gitlab 这类没有 GitHub 仓库的后端）就不产事件，
  * 不猜一个目录代替。
  *
  * 四条不能改的约定：
@@ -37,6 +35,7 @@ import {
   pruneNotificationEvents,
 } from '../../kernel/notification-events.js'
 import type { NotificationEvent } from '../../kernel/notification-events.js'
+import { createOwnedRuntimeFileSystem, profileRuntimeRoot, storageIdentity, storageWorkspaceIdentity, type OwnedRuntimeFileSystem } from '../../../shared/profile-storage.js'
 
 /** 事件文件名前缀：与旧快照文件同目录、不同名，一眼能认出是事件库。 */
 const FILE_PREFIX = 'notification-events__'
@@ -47,9 +46,11 @@ function numberOr(v: unknown, fallback: number): number {
   return typeof v === 'number' && isFinite(v) && v >= 0 ? Math.floor(v) : fallback
 }
 
-/** 宿主注入的依赖：文件名、目录、仓库坐标与 fs 门面全由入口显式传入（D7 不静态 import 宿主）。 */
+/** 宿主注入的依赖：仓库坐标与私有缓存文件口由入口显式传入（D7 不静态 import 宿主）。
+ *  事件库是插件自有运行状态，只写当前 profile 的 runtime 目录，不经宿主的文件写入服务：
+ *  宿主写策略通常只允许工作区，profile 目录不在其中，直写后路径隔离与原子落盘由私有接口保证。 */
 interface NotificationStoreDeps {
-  fs?: { resolve?: unknown; readText?: unknown; writeText?: unknown } | null
+  ownedFs?: OwnedRuntimeFileSystem | null
   getPlatform?: (() => unknown) | null
   getCacheDir?: (() => unknown) | null
   getRepoKey?: ((cwd: unknown) => unknown) | null
@@ -96,27 +97,33 @@ export function createNotificationStore(deps: unknown) {
   }
 
   /** 仓库 → 事件文件路径。fs 门面或目录拿不到就回 null（这次不记，不影响主流程）。 */
-  async function pathOf(repo: string): Promise<string | null> {
+  async function pathOf(repo: string, cwd: unknown): Promise<string | null> {
     try {
-      const face = d.fs
-      if (!face || typeof face.readText !== 'function' || typeof face.writeText !== 'function' || typeof face.resolve !== 'function') return null
-      const dir = await Promise.resolve(typeof d.getCacheDir === 'function' ? d.getCacheDir() : null)
+      if (typeof cwd !== 'string' || !cwd.trim()) return null
+      const owned = d.ownedFs || createOwnedRuntimeFileSystem()
+      const dir = (typeof d.getCacheDir === 'function' ? await Promise.resolve(d.getCacheDir()) : null) || profileRuntimeRoot()
       if (!dir) return null
-      const platform = (await Promise.resolve(typeof d.getPlatform === 'function' ? d.getPlatform() : null)) as any
-      if (!platform || !platform.path || typeof platform.path.join !== 'function' || !platform.fs || typeof platform.fs.resolve !== 'function') return null
-      // 与旧快照文件同一种命名：斜杠换成双下划线（单下划线留给名字里本来就有的字符）。
-      const name = FILE_PREFIX + repo.split('/').map(function (part: string) { return part.replace(/[^A-Za-z0-9._-]/g, '_') }).join('__') + FILE_SUFFIX
-      return await platform.fs.resolve(platform.path.join(String(dir), name))
+      const platform = (typeof d.getPlatform === 'function' ? await Promise.resolve(d.getPlatform()) : null) as any
+      const joinPath = platform && platform.path && typeof platform.path.join === 'function'
+        ? (a: string, b: string) => platform.path.join(a, b)
+        : (a: string, b: string) => a.replace(/[\\/]+$/, '') + '/' + b
+      // 完整散列同时覆盖工作区与仓库，避免清洗后的文件名发生碰撞。
+      const name = FILE_PREFIX + storageIdentity([storageWorkspaceIdentity(cwd), 'github', repo]) + FILE_SUFFIX
+      return owned.resolvePath(joinPath(String(dir), name))
     } catch (e) { return null }
   }
 
   async function loadText(file: string): Promise<string> {
-    try { const txt = await (d.fs as any).readText(file); return typeof txt === 'string' ? txt : '' } catch (e) { return '' }
+    try {
+      const owned = d.ownedFs || createOwnedRuntimeFileSystem()
+      const txt = await owned.readText(file)
+      return typeof txt === 'string' ? txt : ''
+    } catch (e) { return '' }
   }
 
   /** 读历史并顺手清理；pruned 说清理掉了东西，调用方要把清理结果落盘（清理挂在读取节拍上）。 */
-  async function loadHistory(repo: string): Promise<{ events: NotificationEvent[]; pruned: boolean }> {
-    const file = await pathOf(repo)
+  async function loadHistory(repo: string, cwd: unknown): Promise<{ events: NotificationEvent[]; pruned: boolean }> {
+    const file = await pathOf(repo, cwd)
     if (!file) return { events: [], pruned: false }
     const txt = await loadText(file)
     let raw: unknown = null
@@ -130,11 +137,12 @@ export function createNotificationStore(deps: unknown) {
    * 整份覆写落盘，回 this time 有没有落上（写失败静默：下一次有事件时会再写一遍）。
    * quiet 为真时只落盘不记日志：读盘清理与纯 prune 落盘不算「新历史」，不能伪造一行 notification.event。
    */
-  async function persist(repo: string, events: NotificationEvent[], quiet?: boolean): Promise<boolean> {
+  async function persist(repo: string, cwd: unknown, events: NotificationEvent[], quiet?: boolean): Promise<boolean> {
     try {
-      const file = await pathOf(repo)
+      const file = await pathOf(repo, cwd)
       if (!file) return false
-      await (d.fs as any).writeText(file, JSON.stringify(buildNotificationEventFile(repo, events, nowMs())))
+      const owned = d.ownedFs || createOwnedRuntimeFileSystem()
+      await owned.writeText(file, JSON.stringify(buildNotificationEventFile(repo, events, nowMs())))
       writes += 1
       if (!quiet) {
         try {
@@ -151,10 +159,10 @@ export function createNotificationStore(deps: unknown) {
     return enqueue(async function (): Promise<NotificationEvent[]> {
       const repo = await repoOf(cwd)
       if (!repo) return []
-      const loaded = await loadHistory(repo)
+      const loaded = await loadHistory(repo, cwd)
       reads += 1
       // 读盘清理是维护动作，不是新历史：落盘可以，日志不打（quiet）。
-      if (loaded.pruned) await persist(repo, loaded.events, true)
+      if (loaded.pruned) await persist(repo, cwd, loaded.events, true)
       return loaded.events
     }, [])
   }
@@ -167,7 +175,7 @@ export function createNotificationStore(deps: unknown) {
     return enqueue(async function (): Promise<number | null> {
       const repo = await repoOf(cwd)
       if (!repo) return null
-      const loaded = await loadHistory(repo)
+      const loaded = await loadHistory(repo, cwd)
       let events = loaded.events
       let changed = false
       const view = currentDegradedOf(snap, events)
@@ -182,7 +190,7 @@ export function createNotificationStore(deps: unknown) {
       }
       if (!changed && !loaded.pruned) return null
       // 有病历（changed）落盘才记一行日志；这次只是顺手清理（!changed && pruned）就安静落盘。
-      const written = await persist(repo, events, !changed)
+      const written = await persist(repo, cwd, events, !changed)
       return changed && written ? events.length : null
     }, null)
   }
@@ -199,7 +207,7 @@ export function createNotificationStore(deps: unknown) {
     return enqueue(async function (): Promise<number | null> {
       const repo = await repoOf(cwd)
       if (!repo) return null
-      const loaded = await loadHistory(repo)
+      const loaded = await loadHistory(repo, cwd)
       const bag = (info && typeof info === 'object' ? info : {}) as any
       const stage = notificationCodeOf(bag.stage, '')
       // 拼接后仍要过一遍上限：环节名本身可截 60 字，加前缀会超过事件代码的 60 字上限。
@@ -213,7 +221,7 @@ export function createNotificationStore(deps: unknown) {
         if (reason) params.reason = reason
       }
       const events = appendInstant(loaded.events, { repo: repo, now: nowMs(), type: 'refresh-failed', code: code, params: params, dedupeMs: dedupeMs })
-      const written = await persist(repo, events)
+      const written = await persist(repo, cwd, events)
       return written ? events.length : null
     }, null)
   }
@@ -228,9 +236,9 @@ export function createNotificationStore(deps: unknown) {
       const reason = clipNotificationText(bag.reason, 80)
       const params: Record<string, string> = { tool: tool }
       if (reason) params.reason = reason
-      const loaded = await loadHistory(repo)
+      const loaded = await loadHistory(repo, bag.cwd)
       const events = appendInstant(loaded.events, { repo: repo, now: nowMs(), type: 'write-failed', code: 'write-failed', params: params, dedupeMs: dedupeMs })
-      const written = await persist(repo, events)
+      const written = await persist(repo, bag.cwd, events)
       return written ? events.length : null
     }, null)
   }

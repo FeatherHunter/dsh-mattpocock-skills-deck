@@ -25,6 +25,7 @@ import { onceRelease, abandonCommand, startWaitTimeout, DISPOSED_MESSAGE } from 
 import { PROC_GRACE_MS } from '../../../shared/time-config/src/values.js'
 // #1566：第三级要扫 .git/config 里的全部远端，解析那一小段归 tracker/kernel（GitHub/GitLab 两边共用）。
 import { remoteUrlsOfGitConfig } from '../../../tracker/kernel/git-remote.js'
+import { createOwnedRuntimeFileSystem, profileStorageRoot } from '../../../shared/profile-storage.js'
 
 // ---------------------------------------------------------------------------
 // 类型（#1155 类型标注，只写类型不写实现）。
@@ -125,6 +126,9 @@ interface RepoKeysDeps {
   subprocess: SubprocessLike
   timer: TimerLike
   fs?: FsLike
+  /** 插件私有运行缓存直写接口（可选）：建运行目录时优先用它，不经宿主文件服务。 */
+  ownedFs?: unknown
+  getRuntimeFs?: () => unknown
   DEFAULT_CWD: string
   TIMEOUT_MS: number
   repoKeys: Record<string, RepoKey>
@@ -327,15 +331,18 @@ export function createRepoKeys(deps: RepoKeysDeps) {
       }
       return root
     }
-    // 缓存目录：<DSH 进程 cwd>/.dsh-mattskillsdeck-cache/（T9 修复：fs 沙箱 workspace-write 只允许 cwd 下，
-    //   ~/.dsh 在沙箱外被拒 → 缓存永不写入；改用 process.cwd() 落点，跨重启秒开；v1.6.17 更名 waystation → MattSkillsDeck）
+    // 私有运行数据只写当前 profile；没有 profile 时让调用方按缓存不可用处理。
     async function getCacheDir() {
       if (cacheDirResolved) return cacheDirResolved
       const platform = await getPlatform()
-      const cwd0 = (typeof process !== 'undefined' && process.cwd) ? process.cwd() : DEFAULT_CWD
-      if (!cwd0) return null
-      cacheDirResolved = platform.path.join(cwd0, '.dsh-mattskillsdeck-cache')
-      try { const pfs = platform.fs; if (pfs !== undefined && typeof pfs.mkdir === 'function') await pfs.mkdir(cacheDirResolved) } catch (e) { /* 已存在或不可建，writeText 会自建 */ }
+      const root = profileStorageRoot()
+      if (!root) return null
+      cacheDirResolved = platform.path.join(root, 'runtime')
+      // 私有目录的建立走直写接口，不经宿主文件服务：宿主写策略通常只放行工作区。
+      try {
+        const owned: any = (deps as any).ownedFs || createOwnedRuntimeFileSystem()
+        if (owned && typeof owned.mkdir === 'function') await owned.mkdir(owned.resolvePath(cacheDirResolved))
+      } catch (e) { /* 已存在或不可建时保留路径，后续私有写入会再报一次并被调用方兜住 */ }
       return cacheDirResolved
     }
 
