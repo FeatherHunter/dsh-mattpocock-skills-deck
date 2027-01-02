@@ -328,6 +328,40 @@ async function main() {
           hostProbePass = true
           bundledLog('host apply probe: captured factory, dispose is ' + (typeof capturedDispose))
         }
+
+        // 两种服务键都要覆盖；首次注入抛错也不能消耗启动机会，另一键晚到仍须注册且只注册一次。
+        for (const { timerKey, throwOnTimerKey } of [
+          { timerKey: 'std:timer', throwOnTimerKey: '' },
+          { timerKey: 'timer', throwOnTimerKey: '' },
+          { timerKey: 'timer', throwOnTimerKey: 'std:timer' },
+        ]) {
+          const scenarioLabel = throwOnTimerKey ? throwOnTimerKey + ' 注入抛错后，' : ''
+          let registrationCount = 0
+          const pendingInjects = []
+          const delayedServices = {
+            skills: { registerProvider(){ registrationCount++; return () => {} } },
+          }
+          const delayedCtx = {
+            get(k){
+              if (k === 'std:timer' || k === 'timer' || k === 'skills') return delayedServices[k]
+              return mockCtx.get(k)
+            },
+            inject(keys, fn){ if (throwOnTimerKey && keys.includes(throwOnTimerKey)) throw new Error('未知服务键: ' + throwOnTimerKey); pendingInjects.push({ keys, fn }) },
+            effect: mockCtx.effect,
+          }
+          plugin.apply(delayedCtx)
+          const injection = pendingInjects.find(item => item.keys.includes(timerKey))
+          check(!!injection, scenarioLabel + '延迟启动已等待 ' + timerKey + ' 服务')
+          delayedServices[timerKey] = { timeout:(fn,ms)=>setTimeout(fn,ms) }
+          if (injection) injection.fn()
+          const timerDeadline = Date.now() + 5000
+          while (registrationCount === 0 && injection && Date.now() < timerDeadline) {
+            await new Promise(r => setTimeout(r, 20))
+          }
+          for (const pending of pendingInjects) pending.fn()
+          await new Promise(r => setTimeout(r, 20))
+          check(registrationCount === 1, scenarioLabel + timerKey + ' 就绪后注册 provider，重复回调不重复注册（实际 ' + registrationCount + ' 次）')
+        }
       } else {
         check(false, 'host 模块无 apply')
       }
