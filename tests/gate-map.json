@@ -1,10 +1,10 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-06T14:05:45.934Z",
+  "generatedAt": "2026-12-28T09:49:53.439Z",
   "generatedBy": "node scripts/gate-map.mts",
-  "chainLength": 600,
-  "gateCount": 600,
-  "attributedGates": 544,
+  "chainLength": 601,
+  "gateCount": 601,
+  "attributedGates": 545,
   "unattributedGates": 56,
   "buildOutputOnlyGates": 21,
   "completionRecordedGates": 143,
@@ -11093,6 +11093,21 @@
       "reason": "归属来自 文件头 // 门禁归属: 注释（共 1 条）"
     },
     {
+      "step": "node tests/verify-host-timer-keys.ts",
+      "file": "tests/verify-host-timer-keys.ts",
+      "guards": [
+        "src/host/index.ts"
+      ],
+      "dirs": [
+        "src/host"
+      ],
+      "unattributed": false,
+      "buildOutputOnly": false,
+      "completionRecord": false,
+      "expectedAssertions": 0,
+      "reason": "归属来自：静态 import 说明符 1 条"
+    },
+    {
       "step": "node tests/verify-hovertip.ts",
       "file": "tests/verify-hovertip.ts",
       "guards": [
@@ -15230,6 +15245,7 @@
       "node tests/verify-gh-gateway.ts",
       "node tests/verify-github-label-colors.ts",
       "node tests/verify-handoff-latest-sort.ts",
+      "node tests/verify-host-timer-keys.ts",
       "node tests/verify-issue232-sync.ts",
       "node tests/verify-log-artifacts.ts",
       "node tests/verify-log-count.ts",

@@ -274,7 +274,7 @@ const PKG_CLIENT_SHIMS: string = `    // ===================== seam shims（pkg 
     const timer = {
       schedule: (fn, ms) => {
         const ctx = __DSW_CTX__
-        const timerSvc = ctx && ctx.get ? ctx.get('timer') : undefined
+        const timerSvc = ctx && ctx.get ? ctx.get('std:timer') ?? ctx.get('timer') : undefined
         if (timerSvc !== undefined && timerSvc.timeout) return timerSvc.timeout(fn, ms)
         return setTimeout(fn, ms)
       }
