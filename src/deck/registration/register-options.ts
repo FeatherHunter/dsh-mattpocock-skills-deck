@@ -282,9 +282,9 @@ export function makePendingExecute(toolName: unknown): () => Promise<UnknownReco
 }
 
 /** 探针要看的服务清单（只记有无，不记值；通道设计就靠这份清单定）。 */
-export const PROBE_SERVICES = ['tools', 'connection', 'subprocess', 'timer', 'fs', 'sessions', 'agents', 'llm', 'systemPrompt', 'sandboxPolicy', 'jobs', 'approval', 'shell', 'profileContext'] as const
+export const PROBE_SERVICES = ['tools', 'connection', 'subprocess', 'std:timer', 'timer', 'fs', 'sessions', 'agents', 'llm', 'systemPrompt', 'sandboxPolicy', 'jobs', 'approval', 'shell', 'profileContext'] as const
 /** 编译期锁死 14 个：探针清单增减会改变通道设计的输入，改它另立票。 */
-const _assertProbeFourteen: 14 = PROBE_SERVICES.length;
+const _assertProbeFifteen: 15 = PROBE_SERVICES.length;
 
 /** 探针定义：不要参数，回服务清单的 JSON 文本（诊断口，通道接通即退役）。 */
 export const probeDefinition = {

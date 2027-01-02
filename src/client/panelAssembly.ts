@@ -126,11 +126,9 @@ declare const CONTAINER_ACCENT: any;
     __injectOnce('tool.view.cordis', function () {
       return slots.register({ name: 'tool.view.cordis', key: 'self' }, withCx(RunPanel))
     })
-    // v25-50：配置页（设置 → 插件 → MattSkillsDeck；与 opencode 主题同模式）
-    __injectOnce('settings.plugins.tab', function () {
-      return slots.register({ name: 'settings.plugins.tab', id: 'dsws-settings', order: 40, label: function () { return tr('panel.title') } }, withCx(SettingsPage))
-    })
-    // v1.5 T2：设置左侧直达 —— settings.section 左栏条目（与插件页 tab 双入口，复用同一 SettingsPage）
+    // DSH 0.2.2-rc.3 起 settings.plugins.tab 槽位已随内置插件分区删除（升级指南 v0.2.2-rc.3），
+    //   再注册它会在 slots.inject 回调里抛 `slot ... is not declared`；配置页统一走 settings.section。
+    // v1.5 T2：设置左侧直达 —— settings.section 左栏条目（复用同一 SettingsPage）
     //   order 18 = 紧跟 插件页15 之后（用户拍板 2026-08-16：15 < 18 < AgentPresets20 < better-sidebar100）
     __injectOnce('settings.section', function () {
       return slots.register({ name: 'settings.section', id: 'dsws-settings-section', order: 18, label: function () { return tr('panel.title') } }, withCx(SettingsPage))

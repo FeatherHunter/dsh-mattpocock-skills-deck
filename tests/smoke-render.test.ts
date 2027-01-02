@@ -95,11 +95,12 @@ check(typeof mod.apply === 'function', 'apply 为函数（render smoke）')
 
 try { mod.apply(ctx) } catch (e) { console.log('  WARN apply threw:', e.message) }
 
-check(registrations.length === 6, `slots.register 捕获 6 个插槽（实际 ${registrations.length}）`)
+check(registrations.length === 5, `slots.register 捕获 5 个插槽（实际 ${registrations.length}）`)
 const slotNames = registrations.map(r => r.meta && r.meta.name).join(', ')
 check(slotNames.includes('conversation.input.dock'), `statusbar 插槽已注册（${slotNames}）`)
 check(slotNames.includes('settings.section'), `settings.section 插槽已注册（${slotNames}）`)
-check(slotNames.includes('settings.plugins.tab'), `settings 插槽已注册（${slotNames}）`)
+// DSH 0.2.2-rc.3 起 settings.plugins.tab 槽位已删除，不再注册（升级指南 v0.2.2-rc.3）
+check(!slotNames.includes('settings.plugins.tab'), `不再注册已删除的 settings.plugins.tab 槽位（${slotNames}）`)
 // #646：面板只落在右侧边栏里 —— 浮窗（shell.overlay）与已不存在的 details 列都不再注册，
 //   改成注册本插件自己的原生标签内容体与标题栏两格。
 check(slotNames.includes('sidebar.right.pane.tab'), `右侧边栏内容体插槽已注册（${slotNames}）`)
@@ -144,7 +145,7 @@ const StatusBarComp = byName['conversation.input.dock'] || byId['dsh-mattpocock-
 // #646：面板内容体由右侧边栏那两格承载（按槽位名取组件即可，keyed 注册也是这个 name）
 const PanelBodyComp = byName['sidebar.right.pane.tab']
 const PanelTitleComp = byName['sidebar.right.pane.tab.title']
-const SettingsComp = byName['settings.plugins.tab']
+const SettingsComp = byName['settings.section']
 
 // ---- StatusBar 渲染（关键路径：缺省折叠条；胶囊不在缺省档）----
 // #1612（维护者 2026-10-29 拍板）之后状态栏缺省折叠：新挂载只画那句「展开 MattSkillsDeck」小灰字
@@ -256,7 +257,7 @@ if (SettingsComp) {
     try { if (settingsContainer.parentNode) settingsContainer.parentNode.removeChild(settingsContainer) } catch (e) {}
   }
 } else {
-  check(false, '设置页组件未捕获（settings.plugins.tab）')
+  check(false, '设置页组件未捕获（settings.section）')
 }
 
 // ---- 直接测试 src 叶子小件（确保单文件 ≤350 且 runtime 可挂载）----

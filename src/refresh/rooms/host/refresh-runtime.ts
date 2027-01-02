@@ -178,7 +178,7 @@ export function createRefreshWiring(deps: any): any {
         fs: (function (): any { try { return (d.ctx && typeof d.ctx.get === 'function') ? d.ctx.get('fs') : undefined } catch (e: any) { return undefined } })(),
         timers: (function (): any {
           try {
-            const timerSvc: any = (d.ctx && typeof d.ctx.get === 'function') ? d.ctx.get('timer') : undefined
+            const timerSvc: any = (d.ctx && typeof d.ctx.get === 'function') ? (d.ctx.get('std:timer') ?? d.ctx.get('timer')) : undefined
             if (!timerSvc || typeof timerSvc.timeout !== 'function') return undefined
             return hostTimers(timerSvc)
           } catch (e: any) { return undefined }

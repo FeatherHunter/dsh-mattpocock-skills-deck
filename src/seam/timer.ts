@@ -28,7 +28,7 @@ export function createPkgTimer(getCtx: () => PkgCtx): {
   return {
     schedule(fn, ms) {
       const ctx = getCtx()
-      const timerSvc = (ctx && ctx.get ? ctx.get('timer') : undefined) as TimerService | undefined
+      const timerSvc = (ctx && ctx.get ? (ctx.get('std:timer') ?? ctx.get('timer')) : undefined) as TimerService | undefined
       if (timerSvc !== undefined && timerSvc.timeout) return timerSvc.timeout(fn, ms)
       return setTimeout(fn, ms)
     },
